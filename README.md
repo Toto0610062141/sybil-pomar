@@ -54,9 +54,15 @@ point était déjà correct — voir le rapport) :
   d'auto-contrôle contre la v1 (5,0–5,0, aucun coup illégal) — simple
   vérification de bon fonctionnement, pas une mesure de force.
 
-**Note honnête sur la force** : un match de force v1 contre v2 (100 parties,
-cadence 10 s + 0,1 s/coup) est en cours. Tant qu'il n'est pas terminé, aucun
-écart de force entre la v2 et la 1.0 n'est revendiqué.
+**Force mesurée (match v1 contre v2)** : le match prévu a été joué — 100
+parties, cadence 10 s + 0,1 s/coup, ouvertures variées jouées avec les deux
+couleurs, arbitre indépendant (python-chess), PGN relu et vérifié (0 coup
+illégal). **La v2 l'emporte 55,5–44,5** (26 victoires, 59 nulles, 15
+défaites), soit un écart estimé à **+38 Elo**, avec un intervalle de
+confiance à 95 % de **[−5 ; +83]**. C'est un signe favorable pour la v2 —
+notamment pour le SEE corrigé — mais l'intervalle inclut zéro : ce n'est
+pas une preuve définitive de supériorité. Détail complet :
+`docs/RESULTAT-MATCH-v1-v2.md` ; parties : `match/match-v1-v2.pgn`.
 
 ## Ce qui n'est pas porté
 
