@@ -1,0 +1,534 @@
+// SYBIL-Pomar — évaluation multicritère (portage de sybil_eval.F90,
+// chemin non-TRACE : moteur). Termes : matériel/PST incrémentaux,
+// mobilité, pions passés, structure de pions (cache par pawn_key),
+// tours, avant-postes, menaces, abri du roi, attaques sur le roi,
+// paire de fous, trait, facteurs d'échelle de finale, KPK exacte.
+// Les fonctions optionnelles 0.5 (dev_*) sont portées aussi, avec les
+// mêmes valeurs par défaut que le Fortran (toutes false sauf dev_kpk).
+
+#unsafe let mut E_BACKWARD: bool = false
+#unsafe let mut E_ROOKPASS: bool = false
+#unsafe let mut E_CANDIDATE: bool = false
+#unsafe let mut E_HOLES: bool = false
+#unsafe let mut E_DRAWISH: bool = false
+#unsafe let mut E_KINGACT: bool = false
+#unsafe let mut E_KPK: bool = true
+
+pub fn set_eval_feature(name: Str, val: bool) -> bool {
+    let mut ok = true
+    if name == "dev_backward" {
+        #unsafe set E_BACKWARD = val
+    } else if name == "dev_rookpass" {
+        #unsafe set E_ROOKPASS = val
+    } else if name == "dev_candidate" {
+        #unsafe set E_CANDIDATE = val
+    } else if name == "dev_holes" {
+        #unsafe set E_HOLES = val
+    } else if name == "dev_drawish" {
+        #unsafe set E_DRAWISH = val
+    } else if name == "dev_kingact" {
+        #unsafe set E_KINGACT = val
+    } else if name == "dev_kpk" {
+        #unsafe set E_KPK = val
+    } else {
+        set ok = false
+    }
+    if ok { pawn_cache_clear() }
+    return ok
+}
+
+// Masques précalculés
+#unsafe let mut FILE_BB = [8]u64(fill = 0)
+#unsafe let mut ADJ_FILES = [8]u64(fill = 0)
+#unsafe let mut LIGHT_SQ: u64 = 0
+#unsafe let mut PASSED_MASK = [128]u64(fill = 0)
+#unsafe let mut FRONT_FILE = [128]u64(fill = 0)
+#unsafe let mut OUTPOST_SPAN = [128]u64(fill = 0)
+#unsafe let mut KDIST = [4096]int(fill = 0)
+
+// Cache des termes de pions (clé = pawn_key), 16384 entrées
+let PH_SIZE = 16384
+#unsafe let mut PH_KEY = [16384]u64(fill = 0)
+#unsafe let mut PH_PASS = [32768]u64(fill = 0)
+#unsafe let mut PH_MG = [16384]int(fill = 0)
+#unsafe let mut PH_EG = [16384]int(fill = 0)
+#unsafe let mut PH_VALID = [16384]bool(fill = false)
+
+pub fn pawn_cache_clear() {
+    for i in 0..PH_SIZE {
+        #unsafe set PH_VALID[i] = false
+    }
+}
+
+pub fn eval_init() {
+    for f in 0..8 {
+        let mut fb: u64 = 0
+        for r in 0..8 {
+            set fb = fb | bit(r * 8 + f)
+        }
+        #unsafe set FILE_BB[f] = fb
+    }
+    for f in 0..8 {
+        let mut a: u64 = 0
+        if f > 0 { set a = a | FILE_BB[f - 1] }
+        if f < 7 { set a = a | FILE_BB[f + 1] }
+        #unsafe set ADJ_FILES[f] = a
+    }
+    let mut light: u64 = 0
+    for sq in 0..64 {
+        if ((sq / 8 + (sq % 8)) % 2) == 1 { set light = light | bit(sq) }
+    }
+    #unsafe set LIGHT_SQ = light
+    for a in 0..64 {
+        for b in 0..64 {
+            let dr = a / 8 - b / 8
+            let df = (a % 8) - (b % 8)
+            let adr = if dr < 0 then 0 - dr else dr
+            let adf = if df < 0 then 0 - df else df
+            #unsafe set KDIST[a * 64 + b] = if adr > adf then adr else adf
+        }
+    }
+    for c in 0..2 {
+        for sq in 0..64 {
+            let mut pm: u64 = 0
+            let mut ff: u64 = 0
+            let mut os_: u64 = 0
+            let f = sq % 8
+            for s2 in 0..64 {
+                if c == WHITE {
+                    if (s2 / 8) <= (sq / 8) { continue }
+                } else {
+                    if (s2 / 8) >= (sq / 8) { continue }
+                }
+                if (s2 % 8) == f { set ff = ff | bit(s2) }
+                if absi((s2 % 8) - f) == 1 { set os_ = os_ | bit(s2) }
+                if absi((s2 % 8) - f) <= 1 { set pm = pm | bit(s2) }
+            }
+            #unsafe set PASSED_MASK[c * 64 + sq] = pm
+            #unsafe set FRONT_FILE[c * 64 + sq] = ff
+            #unsafe set OUTPOST_SPAN[c * 64 + sq] = os_
+        }
+    }
+}
+
+fn absi(x: int) -> int { return if x < 0 then 0 - x else x }
+fn file_bb(f: int) -> u64 { return FILE_BB[f] }
+fn passed_mask(c: int, sq: int) -> u64 { return PASSED_MASK[c * 64 + sq] }
+fn front_file(c: int, sq: int) -> u64 { return FRONT_FILE[c * 64 + sq] }
+fn outpost_span(c: int, sq: int) -> u64 { return OUTPOST_SPAN[c * 64 + sq] }
+fn kdist(a: int, b: int) -> int { return KDIST[a * 64 + b] }
+
+// Positions mortes : aucun mat possible.
+pub fn insufficient(p: *Pos) -> bool {
+    let heavy = p.pieces[WHITE * 6 + PAWN] | p.pieces[BLACK * 6 + PAWN] | p.pieces[WHITE * 6 + ROOK] | p.pieces[BLACK * 6 + ROOK] | p.pieces[WHITE * 6 + QUEEN] | p.pieces[BLACK * 6 + QUEEN]
+    if heavy != 0 { return false }
+    if popcount(p.occ[2]) <= 3 { return true }
+    if (p.pieces[WHITE * 6 + KNIGHT] | p.pieces[BLACK * 6 + KNIGHT]) != 0 { return false }
+    let bishops = p.pieces[WHITE * 6 + BISHOP] | p.pieces[BLACK * 6 + BISHOP]
+    return (bishops & LIGHT_SQ) == 0 or (bishops & ~LIGHT_SQ) == 0
+}
+
+// Évaluation du point de vue du camp au trait.
+pub fn evaluate(p: *Pos) -> int {
+    if insufficient(p) { return 0 }
+    let mut passers = [2]u64(fill = 0)
+    // Roi + pion contre roi : résultat exact par la base KPK
+    if E_KPK and popcount(p.occ[2]) == 3 {
+        if popcount(p.pieces[PAWN] | p.pieces[6 + PAWN]) == 1 {
+            let mut c = WHITE
+            let mut sq = 0
+            if p.pieces[PAWN] != 0 {
+                set c = WHITE
+                set sq = ctz(p.pieces[PAWN])
+            } else {
+                set c = BLACK
+                set sq = ctz(p.pieces[6 + PAWN])
+            }
+            if not kpk_probe(c, p.side, ctz(p.pieces[c * 6 + KING]), ctz(p.pieces[(1 - c) * 6 + KING]), sq) {
+                return 0
+            }
+        }
+    }
+
+    let mut mg = p.mg
+    let mut eg = p.eg
+    let occ = p.occ[2]
+    let wp = p.pieces[WHITE * 6 + PAWN]
+    let bp = p.pieces[BLACK * 6 + PAWN]
+    let mut pawnatt = [2]u64(fill = 0)
+    set pawnatt[WHITE] = ((wp & ~file_bb(0)) << 7) | ((wp & ~file_bb(7)) << 9)
+    set pawnatt[BLACK] = ((bp & ~file_bb(0)) >> 9) | ((bp & ~file_bb(7)) >> 7)
+    let mut ksq = [2]int(fill = 0)
+    set ksq[WHITE] = ctz(p.pieces[WHITE * 6 + KING])
+    set ksq[BLACK] = ctz(p.pieces[BLACK * 6 + KING])
+
+    let mut pawn_mg = 0
+    let mut pawn_eg = 0
+    pawn_probe(p, &mut pawn_mg, &mut pawn_eg, &mut passers)
+    set mg += pawn_mg
+    set eg += pawn_eg
+
+    for c in 0..2 {
+        let s = 1 - 2 * c
+        let them = 1 - c
+        let own_p = p.pieces[c * 6 + PAWN]
+        let enemy_p = p.pieces[them * 6 + PAWN]
+        let kzone = king_att(ksq[them]) | bit(ksq[them])
+        let enemy_heavy = p.pieces[them * 6 + ROOK] | p.pieces[them * 6 + QUEEN]
+        let mut attackers = 0
+        let mut kcnt = [5]int(fill = 0)
+
+        for pt in 1..5 {
+            let mut bb = p.pieces[c * 6 + pt]
+            while bb != 0 {
+                let sq = ctz(bb)
+                set bb = bb & (bb - 1)
+                let mut att: u64 = 0
+                if pt == KNIGHT {
+                    set att = knight_att(sq)
+                } else if pt == BISHOP {
+                    set att = bishop_attacks(sq, occ)
+                } else if pt == ROOK {
+                    set att = rook_attacks(sq, occ)
+                } else {
+                    set att = queen_attacks(sq, occ)
+                }
+                let mob = popcount(att & ~(p.occ[c] | pawnatt[them]))
+                if pt == KNIGHT {
+                    set mg += s * PMG[P_MOBN + mob]
+                    set eg += s * PEG[P_MOBN + mob]
+                } else if pt == BISHOP {
+                    set mg += s * PMG[P_MOBB + mob]
+                    set eg += s * PEG[P_MOBB + mob]
+                } else if pt == ROOK {
+                    set mg += s * PMG[P_MOBR + mob]
+                    set eg += s * PEG[P_MOBR + mob]
+                } else {
+                    set mg += s * PMG[P_MOBQ + mob]
+                    set eg += s * PEG[P_MOBQ + mob]
+                }
+                let z = popcount(att & kzone)
+                if z > 0 {
+                    set attackers += 1
+                    set kcnt[pt] += z
+                }
+                if pt == KNIGHT or pt == BISHOP {
+                    let cnt = popcount(att & enemy_heavy)
+                    if cnt > 0 {
+                        set mg += s * cnt * PMG[P_THREAT_MINOR]
+                        set eg += s * cnt * PEG[P_THREAT_MINOR]
+                    }
+                    let mut rr = sq / 8
+                    if c == BLACK { set rr = 7 - rr }
+                    if rr >= 3 and rr <= 5 {
+                        if (pawn_att(sq, them) & own_p) != 0 and (outpost_span(c, sq) & enemy_p) == 0 {
+                            if pt == KNIGHT {
+                                set mg += s * PMG[P_OUTPOST_N]
+                                set eg += s * PEG[P_OUTPOST_N]
+                            } else {
+                                set mg += s * PMG[P_OUTPOST_B]
+                                set eg += s * PEG[P_OUTPOST_B]
+                            }
+                        }
+                    }
+                } else if pt == ROOK {
+                    let f = sq % 8
+                    if (file_bb(f) & own_p) == 0 {
+                        if (file_bb(f) & enemy_p) == 0 {
+                            set mg += s * PMG[P_ROOK_OPEN]
+                            set eg += s * PEG[P_ROOK_OPEN]
+                        } else {
+                            set mg += s * PMG[P_ROOK_SEMI]
+                            set eg += s * PEG[P_ROOK_SEMI]
+                        }
+                    }
+                    let mut rr = sq / 8
+                    if c == BLACK { set rr = 7 - rr }
+                    if rr == 6 {
+                        set mg += s * PMG[P_ROOK7]
+                        set eg += s * PEG[P_ROOK7]
+                    }
+                }
+            }
+        }
+
+        if attackers >= 2 {
+            let mut units_mg = 0
+            let mut units_eg = 0
+            for k in 1..5 {
+                set units_mg += PMG[P_KATT + k - 1] * kcnt[k]
+                set units_eg += PEG[P_KATT + k - 1] * kcnt[k]
+            }
+            set mg += s * units_mg * attackers / 4
+            set eg += s * units_eg * attackers / 4
+        }
+
+        let cnt_threat = popcount(pawnatt[c] & (p.occ[them] & ~(enemy_p | p.pieces[them * 6 + KING])))
+        if cnt_threat > 0 {
+            set mg += s * cnt_threat * PMG[P_THREAT_PAWN]
+            set eg += s * cnt_threat * PEG[P_THREAT_PAWN]
+        }
+
+        if popcount(p.pieces[c * 6 + BISHOP]) >= 2 {
+            set mg += s * PMG[P_BPAIR]
+            set eg += s * PEG[P_BPAIR]
+        }
+
+        let mut bb2 = passers[c]
+        while bb2 != 0 {
+            let sq = ctz(bb2)
+            set bb2 = bb2 & (bb2 - 1)
+            let mut rr = sq / 8
+            if c == BLACK { set rr = 7 - rr }
+            if (front_file(c, sq) & occ) == 0 {
+                set mg += s * PMG[P_PASSFREE + rr]
+                set eg += s * PEG[P_PASSFREE + rr]
+            }
+            let w = if (rr - 2) > 0 then rr - 2 else 0
+            if w > 0 {
+                let sqf = sq + 8 * s
+                set mg += s * kdist(ksq[c], sqf) * w * PMG[P_PASS_KOWN]
+                set eg += s * kdist(ksq[c], sqf) * w * PEG[P_PASS_KOWN]
+                set mg += s * kdist(ksq[them], sqf) * w * PMG[P_PASS_KENEMY]
+                set eg += s * kdist(ksq[them], sqf) * w * PEG[P_PASS_KENEMY]
+            }
+        }
+
+        // abri du roi
+        let kk = ksq[c]
+        let f = kk % 8
+        let mut rr = kk / 8
+        if c == BLACK { set rr = 7 - rr }
+        if rr <= 1 {
+            let rank1 = u64(255) << u64((kk / 8 + s) * 8)
+            let mut r2 = (kk / 8) + 2 * s
+            if r2 < 0 { set r2 = 0 }
+            if r2 > 7 { set r2 = 7 }
+            let rank2 = u64(255) << u64(r2 * 8)
+            let cnt = popcount((passed_mask(c, kk) & own_p) & (rank1 | rank2))
+            if cnt > 0 {
+                set mg += s * cnt * PMG[P_SHIELD]
+                set eg += s * cnt * PEG[P_SHIELD]
+            }
+            let mut kf = f - 1
+            if kf < 0 { set kf = 0 }
+            let mut kend = f + 1
+            if kend > 7 { set kend = 7 }
+            while kf <= kend {
+                if (file_bb(kf) & own_p) == 0 {
+                    set mg += s * PMG[P_KING_SEMIOPEN]
+                    set eg += s * PEG[P_KING_SEMIOPEN]
+                }
+                set kf += 1
+            }
+        }
+    }
+
+    if E_ROOKPASS {
+        for c in 0..2 {
+            let s = 1 - 2 * c
+            let mut rbb = p.pieces[c * 6 + ROOK]
+            while rbb != 0 {
+                let sq = ctz(rbb)
+                set rbb = rbb & (rbb - 1)
+                let mut fr = file_bb(sq % 8) & (passers[WHITE] | passers[BLACK])
+                while fr != 0 {
+                    let sqp = ctz(fr)
+                    set fr = fr & (fr - 1)
+                    if (passers[WHITE] & bit(sqp)) != 0 {
+                        if sq < sqp and (rook_attacks(sq, occ) & bit(sqp)) != 0 {
+                            set mg += s * 5
+                            set eg += s * 20
+                        }
+                    } else {
+                        if sq > sqp and (rook_attacks(sq, occ) & bit(sqp)) != 0 {
+                            set mg += s * 5
+                            set eg += s * 20
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if E_HOLES {
+        for c in 0..2 {
+            let s = 1 - 2 * c
+            let them = 1 - c
+            if (p.pieces[them * 6 + KNIGHT] | p.pieces[them * 6 + BISHOP]) == 0 { continue }
+            let mut holes: u64 = 0
+            for f in 2..6 {
+                for rr in 2..4 {
+                    let sq = if c == WHITE then rr * 8 + f else (7 - rr) * 8 + f
+                    let mut own_def = ADJ_FILES[f] & p.pieces[c * 6 + PAWN]
+                    set own_def = own_def & ~passed_mask(c, sq)
+                    set own_def = own_def & ~(u64(255) << u64((sq / 8) * 8))
+                    if own_def == 0 { set holes = holes | bit(sq) }
+                }
+            }
+            let pc_cnt = popcount(holes)
+            set mg -= s * 4 * pc_cnt
+        }
+    }
+
+    if E_KINGACT {
+        for c in 0..2 {
+            let s = 1 - 2 * c
+            let mut bb = wp | bp
+            let mut ksum = 0
+            let mut cnt = 0
+            while bb != 0 {
+                let sq = ctz(bb)
+                set bb = bb & (bb - 1)
+                set ksum += kdist(ksq[c], sq)
+                set cnt += 1
+            }
+            if cnt > 0 { set eg -= s * (2 * ksum / cnt) }
+        }
+    }
+
+    if p.side == WHITE {
+        set mg += PMG[P_TEMPO]
+        set eg += PEG[P_TEMPO]
+    } else {
+        set mg -= PMG[P_TEMPO]
+        set eg -= PEG[P_TEMPO]
+    }
+
+    let mut sf = 64
+    let mut npm = [2]int(fill = 0)
+    for c in 0..2 {
+        set npm[c] = 3 * popcount(p.pieces[c * 6 + KNIGHT]) + 3 * popcount(p.pieces[c * 6 + BISHOP]) + 5 * popcount(p.pieces[c * 6 + ROOK]) + 9 * popcount(p.pieces[c * 6 + QUEEN])
+    }
+    if npm[WHITE] == 3 and npm[BLACK] == 3 and popcount(p.pieces[BISHOP]) == 1 and popcount(p.pieces[6 + BISHOP]) == 1 {
+        let wlight = (p.pieces[BISHOP] & LIGHT_SQ) == 0
+        let blight = (p.pieces[6 + BISHOP] & LIGHT_SQ) == 0
+        if wlight != blight { set sf = 32 }
+    }
+    let strong = if eg > 0 then WHITE else BLACK
+    if (p.pieces[strong * 6 + PAWN] == 0) and ((npm[strong] - npm[1 - strong]) <= 3) { set sf = 8 }
+    if E_DRAWISH and sf == 64 { set sf = drawish_scale(p, strong, npm) }
+
+    let ph = if p.phase < 24 then p.phase else 24
+    let mut v = (mg * ph * 64 + eg * sf * (24 - ph)) / (24 * 64)
+    if p.side == BLACK { set v = 0 - v }
+    return v
+}
+
+// Termes ne dépendant que des pions (point de vue des Blancs).
+fn pawn_terms(p: *Pos, mg_out: *mut int, eg_out: *mut int, passers: *mut [2]u64) {
+    let mut mg = 0
+    let mut eg = 0
+    set passers[0] = 0
+    set passers[1] = 0
+    for c in 0..2 {
+        let s = 1 - 2 * c
+        let them = 1 - c
+        let own_p = p.pieces[c * 6 + PAWN]
+        let enemy_p = p.pieces[them * 6 + PAWN]
+        let mut bb = own_p
+        while bb != 0 {
+            let sq = ctz(bb)
+            set bb = bb & (bb - 1)
+            let f = sq % 8
+            let mut rr = sq / 8
+            if c == BLACK { set rr = 7 - rr }
+            if popcount(file_bb(f) & own_p) > 1 {
+                set mg += s * PMG[P_DOUBLED]
+                set eg += s * PEG[P_DOUBLED]
+            }
+            if (ADJ_FILES[f] & own_p) == 0 {
+                set mg += s * PMG[P_ISOLATED]
+                set eg += s * PEG[P_ISOLATED]
+            } else {
+                let mask = ADJ_FILES[f] & (u64(255) << u64((sq / 8) * 8))
+                if (mask & own_p) != 0 or (pawn_att(sq, them) & own_p) != 0 {
+                    set mg += s * PMG[P_CONNECTED + rr]
+                    set eg += s * PEG[P_CONNECTED + rr]
+                }
+            }
+            if E_BACKWARD and (ADJ_FILES[f] & own_p) != 0 {
+                if ((ADJ_FILES[f] & ~passed_mask(c, sq)) & own_p) == 0 {
+                    if (pawn_att(sq + 8 * s, c) & enemy_p) != 0 {
+                        set mg -= s * 8
+                        set eg -= s * 10
+                    }
+                }
+            }
+            if E_CANDIDATE and (passed_mask(c, sq) & enemy_p) != 0 and (front_file(c, sq) & enemy_p) == 0 {
+                let nopp = popcount(outpost_span(c, sq) & enemy_p)
+                let nsup = popcount((ADJ_FILES[f] & ~front_file(c, sq)) & own_p) - popcount(outpost_span(c, sq) & own_p)
+                if nsup >= nopp {
+                    set mg += s * (3 * rr)
+                    set eg += s * (6 * rr)
+                }
+            }
+            if (passed_mask(c, sq) & enemy_p) == 0 {
+                set passers[c] = passers[c] | bit(sq)
+                set mg += s * PMG[P_PASS + rr]
+                set eg += s * PEG[P_PASS + rr]
+            }
+        }
+    }
+    set *mg_out = mg
+    set *eg_out = eg
+}
+
+fn pawn_probe(p: *Pos, mg_out: *mut int, eg_out: *mut int, passers: *mut [2]u64) {
+    let i = int(p.pawn_key & u64(PH_SIZE - 1))
+    if PH_VALID[i] and PH_KEY[i] == p.pawn_key {
+        set *mg_out = PH_MG[i]
+        set *eg_out = PH_EG[i]
+        set passers[0] = PH_PASS[i]
+        set passers[1] = PH_PASS[PH_SIZE + i]
+        return
+    }
+    pawn_terms(p, mut mg_out, mut eg_out, mut passers)
+    #unsafe set PH_KEY[i] = p.pawn_key
+    #unsafe set PH_MG[i] = *mg_out
+    #unsafe set PH_EG[i] = *eg_out
+    #unsafe set PH_PASS[i] = passers[0]
+    #unsafe set PH_PASS[PH_SIZE + i] = passers[1]
+    #unsafe set PH_VALID[i] = true
+}
+
+// Finales souvent nulles malgré l'avantage (seulement si dev_drawish).
+fn drawish_scale(p: *Pos, strong: int, npm: [2]int) -> int {
+    let mut sf = 64
+    let weak = 1 - strong
+    let spawns = p.pieces[strong * 6 + PAWN]
+    let ps = popcount(spawns)
+    let pw = popcount(p.pieces[weak * 6 + PAWN])
+    if npm[strong] == 3 and popcount(p.pieces[strong * 6 + BISHOP]) == 1 and npm[weak] == 0 and ps > 0 {
+        if (spawns & ~file_bb(0)) == 0 or (spawns & ~file_bb(7)) == 0 {
+            let mut prom = 0
+            if (spawns & file_bb(0)) != 0 {
+                set prom = if strong == WHITE then 56 else 0
+            } else {
+                set prom = if strong == WHITE then 63 else 7
+            }
+            let wk = ctz(p.pieces[weak * 6 + KING])
+            let blight = (p.pieces[strong * 6 + BISHOP] & LIGHT_SQ) != 0
+            let plight = (LIGHT_SQ & bit(prom)) != 0
+            if blight != plight {
+                if kdist(wk, prom) <= 1 {
+                    return 0
+                }
+            }
+        }
+    }
+    if popcount(p.pieces[BISHOP]) == 1 and popcount(p.pieces[6 + BISHOP]) == 1 {
+        let wlight = (p.pieces[BISHOP] & LIGHT_SQ) == 0
+        let blight = (p.pieces[6 + BISHOP] & LIGHT_SQ) == 0
+        if wlight != blight { set sf = 48 }
+    }
+    if (npm[strong] == npm[weak]) and ((ps - pw) == 1) {
+        let allp = spawns | p.pieces[weak * 6 + PAWN]
+        let left = file_bb(0) | file_bb(1) | file_bb(2) | file_bb(3)
+        let right = file_bb(4) | file_bb(5) | file_bb(6) | file_bb(7)
+        if (allp & left) == 0 or (allp & right) == 0 {
+            if sf > 40 { set sf = 40 }
+        }
+    }
+    return sf
+}

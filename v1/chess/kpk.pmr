@@ -1,0 +1,147 @@
+// SYBIL-Pomar — base de finales Roi + Pion contre Roi (portage de
+// sybil_kpk.f90). Calculée au démarrage par analyse rétrograde.
+// Convention : camp fort = Blanc, pion sur colonnes a-d, stm 0 = Blanc.
+
+let KPK_INVALID = 0
+let KPK_UNKNOWN = 1
+let KPK_DRAW = 2
+let KPK_WIN = 4
+let KPK_SIZE = 196608
+
+#unsafe let mut KPK_RES = [196608]u8(fill = 0)
+#unsafe let mut kpk_ready: bool = false
+
+fn kpk_idx(stm: int, wk: int, bk: int, psq: int) -> int {
+    return stm + 2 * (wk + 64 * (bk + 64 * ((psq / 8 - 1) * 4 + (psq % 8))))
+}
+
+fn kpk_dist(a: int, b: int) -> int {
+    let dr = a / 8 - b / 8
+    let df = (a % 8) - (b % 8)
+    let adr = if dr < 0 then 0 - dr else dr
+    let adf = if df < 0 then 0 - df else df
+    return if adr > adf then adr else adf
+}
+
+fn kpk_pawn_attacks(p: int, s: int) -> bool {
+    let df = (s % 8) - (p % 8)
+    return ((s / 8) == (p / 8 + 1)) and ((df == 1) or (df == -1))
+}
+
+fn kpk_initial(stm: int, wk: int, bk: int, psq: int) -> int {
+    if wk == bk or wk == psq or bk == psq or kpk_dist(wk, bk) <= 1 {
+        return KPK_INVALID
+    }
+    if stm == 0 and kpk_pawn_attacks(psq, bk) {
+        return KPK_INVALID
+    }
+    if (stm == 0) and ((psq / 8) == 6) {
+        let prom = psq + 8
+        if prom != wk and prom != bk {
+            if kpk_dist(bk, prom) > 1 or kpk_dist(wk, prom) == 1 {
+                return KPK_WIN
+            }
+        }
+    }
+    if stm == 1 {
+        if kpk_dist(bk, psq) == 1 and kpk_dist(wk, psq) > 1 {
+            return KPK_DRAW
+        }
+        let mut d = 0
+        for s in 0..64 {
+            if kpk_dist(bk, s) != 1 { continue }
+            if kpk_dist(wk, s) <= 1 or kpk_pawn_attacks(psq, s) { continue }
+            set d += 1
+        }
+        if d == 0 { return KPK_DRAW }
+    }
+    return KPK_UNKNOWN
+}
+
+fn kpk_classify(stm: int, wk: int, bk: int, psq: int) -> int {
+    if stm == 0 {
+        let mut acc = 0
+        for s in 0..64 {
+            if kpk_dist(wk, s) != 1 or s == psq or kpk_dist(s, bk) <= 1 { continue }
+            set acc = acc | int(KPK_RES[kpk_idx(1, s, bk, psq)])
+        }
+        if (psq / 8) < 6 {
+            if (psq + 8 != wk) and (psq + 8 != bk) {
+                set acc = acc | int(KPK_RES[kpk_idx(1, wk, bk, psq + 8)])
+                if ((psq / 8) == 1) and (psq + 16 != wk) and (psq + 16 != bk) {
+                    set acc = acc | int(KPK_RES[kpk_idx(1, wk, bk, psq + 16)])
+                }
+            }
+        }
+        if (acc & KPK_WIN) != 0 { return KPK_WIN }
+        if (acc & KPK_UNKNOWN) != 0 { return KPK_UNKNOWN }
+        return KPK_DRAW
+    }
+    let mut acc = 0
+    for s in 0..64 {
+        if kpk_dist(bk, s) != 1 or s == psq or kpk_dist(s, wk) <= 1 or kpk_pawn_attacks(psq, s) { continue }
+        set acc = acc | int(KPK_RES[kpk_idx(0, wk, s, psq)])
+    }
+    if (acc & KPK_DRAW) != 0 { return KPK_DRAW }
+    if (acc & KPK_UNKNOWN) != 0 { return KPK_UNKNOWN }
+    return KPK_WIN
+}
+
+pub fn kpk_init() {
+    if kpk_ready { return }
+    for stm in 0..2 {
+        for wk in 0..64 {
+            for bk in 0..64 {
+                for f in 0..4 {
+                    for r in 1..7 {
+                        let psq = r * 8 + f
+                        #unsafe set KPK_RES[kpk_idx(stm, wk, bk, psq)] = u8(kpk_initial(stm, wk, bk, psq))
+                    }
+                }
+            }
+        }
+    }
+    for _it in 0..200 {
+        let mut changed = false
+        for stm in 0..2 {
+            for wk in 0..64 {
+                for bk in 0..64 {
+                    for f in 0..4 {
+                        for r in 1..7 {
+                            let psq = r * 8 + f
+                            let i = kpk_idx(stm, wk, bk, psq)
+                            if KPK_RES[i] != u8(KPK_UNKNOWN) { continue }
+                            #unsafe set KPK_RES[i] = u8(kpk_classify(stm, wk, bk, psq))
+                            if KPK_RES[i] != u8(KPK_UNKNOWN) { set changed = true }
+                        }
+                    }
+                }
+            }
+        }
+        if not changed { break }
+    }
+    for i in 0..KPK_SIZE {
+        if KPK_RES[i] == u8(KPK_UNKNOWN) { #unsafe set KPK_RES[i] = u8(KPK_DRAW) }
+    }
+    #unsafe set kpk_ready = true
+}
+
+// Résultat exact de K+P contre K. strong = camp du pion, stm = camp au
+// trait. Retourne true si le camp fort gagne.
+pub fn kpk_probe(strong: int, stm: int, wk_in: int, bk_in: int, p_in: int) -> bool {
+    let mut wk = wk_in
+    let mut bk = bk_in
+    let mut pp = p_in
+    if strong == BLACK {
+        set wk = wk ^ 56
+        set bk = bk ^ 56
+        set pp = pp ^ 56
+    }
+    let us = if stm == strong then 0 else 1
+    if (pp % 8) > 3 {
+        set wk = wk ^ 7
+        set bk = bk ^ 7
+        set pp = pp ^ 7
+    }
+    return KPK_RES[kpk_idx(us, wk, bk, pp)] == u8(KPK_WIN)
+}

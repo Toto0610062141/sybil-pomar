@@ -1,0 +1,23 @@
+# Binaires — ils sont publiés via les releases GitHub, pas dans le dépôt
+sybil-pomar
+sybil-pomar-v2
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Artefacts de compilation
+*.pdb
+*.o
+*.obj
+*.a
+.pomar/
+build/
+out/
+
+# Fichiers temporaires et système
+*~
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
