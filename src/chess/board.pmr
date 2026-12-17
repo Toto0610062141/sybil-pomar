@@ -1,0 +1,345 @@
+// SYBIL-Pomar — position : FEN, jouer/annuler, attaques, SEE.
+// Portage fidèle de sybil_board.f90. Historique en base 0 :
+// u_*[i] décrit l'état avant le coup numéro i (0 = premier coup joué).
+
+#unsafe let mut CASTLE_MASK = [64]int(fill = 15)
+
+pub fn board_init() {
+    for i in 0..64 {
+        #unsafe set CASTLE_MASK[i] = 15
+    }
+    #unsafe set CASTLE_MASK[4] = 15 & ~(CR_WK + CR_WQ)
+    #unsafe set CASTLE_MASK[7] = 15 & ~CR_WK
+    #unsafe set CASTLE_MASK[0] = 15 & ~CR_WQ
+    #unsafe set CASTLE_MASK[60] = 15 & ~(CR_BK + CR_BQ)
+    #unsafe set CASTLE_MASK[63] = 15 & ~CR_BK
+    #unsafe set CASTLE_MASK[56] = 15 & ~CR_BQ
+}
+
+pub fn lowbit(x: u64) -> u64 { return x & wrapping_sub(u64(0), x) }
+
+fn add_piece(p: *mut Pos, pc: int, sq: int) {
+    let c = pc / 6
+    set p.board[sq] = pc
+    set p.pieces[pc] = p.pieces[pc] | bit(sq)
+    set p.occ[c] = p.occ[c] | bit(sq)
+    set p.occ[2] = p.occ[2] | bit(sq)
+    if (pc % 6) == PAWN { set p.pawn_key = p.pawn_key ^ z_piece(pc, sq) }
+    set p.mg = p.mg + pst_mg(pc, sq)
+    set p.eg = p.eg + pst_eg(pc, sq)
+    set p.phase = p.phase + PHASE_INC[pc % 6]
+}
+
+fn remove_piece(p: *mut Pos, pc: int, sq: int) {
+    let c = pc / 6
+    set p.board[sq] = EMPTY
+    set p.pieces[pc] = p.pieces[pc] & ~bit(sq)
+    set p.occ[c] = p.occ[c] & ~bit(sq)
+    set p.occ[2] = p.occ[2] & ~bit(sq)
+    if (pc % 6) == PAWN { set p.pawn_key = p.pawn_key ^ z_piece(pc, sq) }
+    set p.mg = p.mg - pst_mg(pc, sq)
+    set p.eg = p.eg - pst_eg(pc, sq)
+    set p.phase = p.phase - PHASE_INC[pc % 6]
+}
+
+pub fn king_square(p: *Pos, c: int) -> int { return ctz(p.pieces[c * 6 + KING]) }
+
+pub fn is_attacked(p: *Pos, sq: int, by: int) -> bool {
+    let b6 = by * 6
+    if (pawn_att(sq, 1 - by) & p.pieces[b6 + PAWN]) != 0 { return true }
+    if (knight_att(sq) & p.pieces[b6 + KNIGHT]) != 0 { return true }
+    if (king_att(sq) & p.pieces[b6 + KING]) != 0 { return true }
+    if (bishop_attacks(sq, p.occ[2]) & (p.pieces[b6 + BISHOP] | p.pieces[b6 + QUEEN])) != 0 { return true }
+    if (rook_attacks(sq, p.occ[2]) & (p.pieces[b6 + ROOK] | p.pieces[b6 + QUEEN])) != 0 { return true }
+    return false
+}
+
+pub fn in_check(p: *Pos) -> bool {
+    return is_attacked(p, king_square(p, p.side), 1 - p.side)
+}
+
+// Répétition depuis le dernier coup irréversible (une seule suffit)
+pub fn is_repetition(p: *Pos) -> bool {
+    let mut lo = p.hist_len - p.halfmove
+    if lo < 0 { set lo = 0 }
+    let mut k = p.hist_len - 2
+    while k >= lo {
+        if p.u_key[k] == p.key { return true }
+        set k -= 2
+    }
+    return false
+}
+
+// Répétition vue depuis la recherche (ply = distance à la racine)
+pub fn is_repetition_ply(p: *Pos, ply: int) -> bool {
+    let mut lo = p.hist_len - p.halfmove
+    if lo < 0 { set lo = 0 }
+    let mut cnt = 0
+    let mut k = p.hist_len - 2
+    while k >= lo {
+        if p.u_key[k] == p.key {
+            if (p.hist_len - k) < ply { return true }
+            set cnt += 1
+            if cnt >= 2 { return true }
+        }
+        set k -= 2
+    }
+    return false
+}
+
+pub fn compute_key(p: *Pos) -> u64 {
+    let mut key: u64 = 0
+    for sq in 0..64 {
+        if p.board[sq] != EMPTY { set key = key ^ z_piece(p.board[sq], sq) }
+    }
+    if p.side == BLACK { set key = key ^ z_side() }
+    set key = key ^ z_castle(p.castle)
+    if p.ep >= 0 { set key = key ^ z_ep(p.ep % 8) }
+    return key
+}
+
+// Joue un coup pseudo-légal. Retourne false si le coup laisse le roi en
+// échec : la position est alors déjà restaurée (comme make_move Fortran).
+pub fn do_move(p: *mut Pos, m: int) -> bool {
+    let from = mv_from(m)
+    let to = mv_to(m)
+    let flag = mv_flag(m)
+    let us = p.side
+    let them = 1 - us
+    let pc = p.board[from]
+
+    let h = p.hist_len
+    set p.hist_len = h + 1
+    set p.u_move[h] = m
+    set p.u_castle[h] = p.castle
+    set p.u_ep[h] = p.ep
+    set p.u_half[h] = p.halfmove
+    set p.u_key[h] = p.key
+    set p.u_cap[h] = EMPTY
+
+    let mut key = p.key
+    if p.ep >= 0 { set key = key ^ z_ep(p.ep % 8) }
+    set p.ep = -1
+    set p.halfmove = p.halfmove + 1
+
+    if flag == F_EP {
+        let capsq = if us == WHITE then to - 8 else to + 8
+        let cp = p.board[capsq]
+        remove_piece(mut p, cp, capsq)
+        set key = key ^ z_piece(cp, capsq)
+        set p.u_cap[h] = cp
+        set p.halfmove = 0
+    } else if (flag & 4) != 0 {
+        let cp = p.board[to]
+        remove_piece(mut p, cp, to)
+        set key = key ^ z_piece(cp, to)
+        set p.u_cap[h] = cp
+        set p.halfmove = 0
+    }
+
+    remove_piece(mut p, pc, from)
+    set key = key ^ z_piece(pc, from)
+    let newpc = if flag >= F_PROMO then us * 6 + (flag & 3) + 1 else pc
+    add_piece(mut p, newpc, to)
+    set key = key ^ z_piece(newpc, to)
+    if (pc % 6) == PAWN { set p.halfmove = 0 }
+
+    if flag == F_KCASTLE or flag == F_QCASTLE {
+        let rf = if flag == F_KCASTLE then from + 3 else from - 4
+        let rt = if flag == F_KCASTLE then from + 1 else from - 1
+        let rk = us * 6 + ROOK
+        remove_piece(mut p, rk, rf)
+        add_piece(mut p, rk, rt)
+        set key = key ^ z_piece(rk, rf) ^ z_piece(rk, rt)
+    } else if flag == F_DOUBLE {
+        let epsq = (from + to) / 2
+        if (pawn_att(epsq, us) & p.pieces[them * 6 + PAWN]) != 0 {
+            set p.ep = epsq
+            set key = key ^ z_ep(epsq % 8)
+        }
+    }
+
+    let newc = (p.castle & CASTLE_MASK[from]) & CASTLE_MASK[to]
+    if newc != p.castle {
+        set key = key ^ z_castle(p.castle) ^ z_castle(newc)
+        set p.castle = newc
+    }
+
+    set p.side = them
+    set key = key ^ z_side()
+    if us == BLACK { set p.fullmove = p.fullmove + 1 }
+    set p.key = key
+
+    let legal = not is_attacked(p, ctz(p.pieces[us * 6 + KING]), them)
+    if not legal { unmake_move(mut p) }
+    return legal
+}
+
+pub fn do_null(p: *mut Pos) {
+    let h = p.hist_len
+    set p.hist_len = h + 1
+    set p.u_move[h] = 0
+    set p.u_castle[h] = p.castle
+    set p.u_ep[h] = p.ep
+    set p.u_half[h] = p.halfmove
+    set p.u_key[h] = p.key
+    set p.u_cap[h] = EMPTY
+    if p.ep >= 0 { set p.key = p.key ^ z_ep(p.ep % 8) }
+    set p.ep = -1
+    set p.halfmove = 0
+    set p.side = 1 - p.side
+    set p.key = p.key ^ z_side()
+}
+
+pub fn undo_null(p: *mut Pos) {
+    let h = p.hist_len - 1
+    set p.side = 1 - p.side
+    set p.castle = p.u_castle[h]
+    set p.ep = p.u_ep[h]
+    set p.halfmove = p.u_half[h]
+    set p.key = p.u_key[h]
+    set p.hist_len = h
+}
+
+pub fn unmake_move(p: *mut Pos) {
+    let h = p.hist_len - 1
+    let m = p.u_move[h]
+    let from = mv_from(m)
+    let to = mv_to(m)
+    let flag = mv_flag(m)
+    set p.side = 1 - p.side
+    let us = p.side
+
+    let pc = p.board[to]
+    remove_piece(mut p, pc, to)
+    let orig = if flag >= F_PROMO then us * 6 + PAWN else pc
+    add_piece(mut p, orig, from)
+
+    let rk = us * 6 + ROOK
+    if flag == F_KCASTLE {
+        remove_piece(mut p, rk, from + 1)
+        add_piece(mut p, rk, from + 3)
+    } else if flag == F_QCASTLE {
+        remove_piece(mut p, rk, from - 1)
+        add_piece(mut p, rk, from - 4)
+    }
+
+    let cp = p.u_cap[h]
+    if cp != EMPTY {
+        if flag == F_EP {
+            let capsq = if us == WHITE then to - 8 else to + 8
+            add_piece(mut p, cp, capsq)
+        } else {
+            add_piece(mut p, cp, to)
+        }
+    }
+
+    set p.castle = p.u_castle[h]
+    set p.ep = p.u_ep[h]
+    set p.halfmove = p.u_half[h]
+    set p.key = p.u_key[h]
+    if us == BLACK { set p.fullmove = p.fullmove - 1 }
+    set p.hist_len = h
+}
+
+// Toutes les pièces (des deux camps) qui attaquent sq avec l'occupation occ
+pub fn attackers_to(p: *Pos, sq: int, occ: u64) -> u64 {
+    let bq = p.pieces[BISHOP] | p.pieces[QUEEN] | p.pieces[6 + BISHOP] | p.pieces[6 + QUEEN]
+    let rq = p.pieces[ROOK] | p.pieces[QUEEN] | p.pieces[6 + ROOK] | p.pieces[6 + QUEEN]
+    let mut a = (pawn_att(sq, BLACK) & p.pieces[PAWN]) | (pawn_att(sq, WHITE) & p.pieces[6 + PAWN])
+    set a = a | (knight_att(sq) & (p.pieces[KNIGHT] | p.pieces[6 + KNIGHT]))
+    set a = a | (king_att(sq) & (p.pieces[KING] | p.pieces[6 + KING]))
+    set a = a | (bishop_attacks(sq, occ) & bq) | (rook_attacks(sq, occ) & rq)
+    return a
+}
+
+// Échange statique (SEE) : le coup gagne-t-il au moins « threshold » ?
+pub fn see_ge(p: *Pos, m: int, threshold: int) -> bool {
+    let sv: Array[int] = [100, 320, 330, 500, 900, 20000, 0]
+    let from = mv_from(m)
+    let to = mv_to(m)
+    let flag = mv_flag(m)
+    if flag == F_KCASTLE or flag == F_QCASTLE {
+        return 0 >= threshold
+    }
+    // v2 (audit §3.1) : prise en passant et promotions évaluées pour de
+    // vrai (la v1 et le Fortran retournaient 0 >= threshold).
+    let mut victim = 6
+    if flag == F_EP {
+        set victim = PAWN
+    } else if p.board[to] != EMPTY {
+        set victim = (p.board[to] % 6)
+    }
+    let mut swap = sv[victim] - threshold
+    let mut mover_val = sv[p.board[from] % 6]
+    if flag >= F_PROMO {
+        // gain de promotion ; la pièce posée sur `to` vaut la pièce promue
+        set swap += sv[(flag & 3) + 1] - sv[PAWN]
+        set mover_val = sv[(flag & 3) + 1]
+    }
+    if swap < 0 { return false }
+    set swap = mover_val - swap
+    if swap <= 0 { return true }
+    let mut occ = p.occ[2] ^ (bit(from) | bit(to))
+    if flag == F_EP {
+        // le pion pris en passant quitte aussi l'occupation (découvre
+        // d'éventuelles attaques de pièces à déplacement glissant)
+        let capsq = if p.side == WHITE then to - 8 else to + 8
+        set occ = occ ^ bit(capsq)
+    }
+    let mut stm = p.side
+    let mut att = attackers_to(p, to, occ)
+    let bq = p.pieces[BISHOP] | p.pieces[QUEEN] | p.pieces[6 + BISHOP] | p.pieces[6 + QUEEN]
+    let rq = p.pieces[ROOK] | p.pieces[QUEEN] | p.pieces[6 + ROOK] | p.pieces[6 + QUEEN]
+    let mut res = 1
+    loop {
+        set stm = 1 - stm
+        set att = att & occ
+        let stm_att = att & p.occ[stm]
+        if stm_att == 0 { break }
+        set res = res ^ 1
+        let mut bb = stm_att & p.pieces[stm * 6 + PAWN]
+        if bb != 0 {
+            set swap = sv[PAWN] - swap
+            if swap < res { break }
+            set occ = occ ^ lowbit(bb)
+            set att = att | (bishop_attacks(to, occ) & bq)
+            continue
+        }
+        set bb = stm_att & p.pieces[stm * 6 + KNIGHT]
+        if bb != 0 {
+            set swap = sv[KNIGHT] - swap
+            if swap < res { break }
+            set occ = occ ^ lowbit(bb)
+            continue
+        }
+        set bb = stm_att & p.pieces[stm * 6 + BISHOP]
+        if bb != 0 {
+            set swap = sv[BISHOP] - swap
+            if swap < res { break }
+            set occ = occ ^ lowbit(bb)
+            set att = att | (bishop_attacks(to, occ) & bq)
+            continue
+        }
+        set bb = stm_att & p.pieces[stm * 6 + ROOK]
+        if bb != 0 {
+            set swap = sv[ROOK] - swap
+            if swap < res { break }
+            set occ = occ ^ lowbit(bb)
+            set att = att | (rook_attacks(to, occ) & rq)
+            continue
+        }
+        set bb = stm_att & p.pieces[stm * 6 + QUEEN]
+        if bb != 0 {
+            set swap = sv[QUEEN] - swap
+            if swap < res { break }
+            set occ = occ ^ lowbit(bb)
+            set att = att | ((bishop_attacks(to, occ) & bq) | (rook_attacks(to, occ) & rq))
+            continue
+        }
+        // roi : il ne peut prendre que si l'adversaire n'a plus d'attaquant
+        if (att & ~p.occ[stm]) != 0 { set res = res ^ 1 }
+        break
+    }
+    return res != 0
+}

@@ -1,0 +1,31 @@
+// SYBIL-Pomar — tables Syzygy : NON PORTÉES dans cette version.
+// Le Fortran s'appuie sur Fathom (C) via des appels externes ; Pomar
+// permettrait le FFI, mais le branchement propre (chargement des fichiers
+// .rtbw/.rtbz, chemins, sonde racine) n'a pas été fait. Le module garde
+// donc l'interface du Fortran avec tb_max = 0 : toute sonde répond
+// « non disponible », l'option UCI SyzygyPath est acceptée et signalée
+// comme sans tables, jamais de faux positif.
+
+#unsafe let mut TB_MAX_V: int = 0
+#unsafe let mut TB_HITS_V: i64 = 0
+
+pub fn tb_max() -> int { return TB_MAX_V }
+pub fn tb_hits() -> i64 { return TB_HITS_V }
+pub fn tb_reset_hits() { #unsafe set TB_HITS_V = 0 }
+
+// Aucune table n'est jamais chargée dans le portage Pomar.
+pub fn syzygy_init(path: Str) {
+    #unsafe set TB_MAX_V = 0
+}
+
+// -1 = inconnu (pas de table) ; sinon WDL Fathom : 0 perte, 1 nulle
+// perdante (règle des 50 coups), 2 nulle, 3 nulle gagnante, 4 gain.
+pub fn syzygy_wdl(p: *chess::Pos) -> int {
+    return -1
+}
+
+// Coup de table à la racine : 0 = aucun (pas de table).
+pub fn syzygy_root(p: *mut chess::Pos, nchoices_out: *mut int) -> int {
+    set *nchoices_out = 0
+    return 0
+}

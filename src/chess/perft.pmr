@@ -1,0 +1,152 @@
+// SYBIL-Pomar — perft, divide, suite de validation (portage de sybil_perft.f90).
+// Version séquentielle (le Fortran répartit la racine entre fils OpenMP ;
+// les totaux sont identiques).
+
+pub fn perft_rec(p: *mut Pos, depth: int) -> i64 {
+    if depth == 0 { return 1 }
+    let mut list = [256]int(fill = 0)
+    let n = gen_moves(p, &mut list, false)
+    let mut nodes: i64 = 0
+    for i in 0..n {
+        if do_move(mut p, list[i]) {
+            if depth == 1 {
+                set nodes += 1
+            } else {
+                set nodes += perft_rec(mut p, depth - 1)
+            }
+            unmake_move(mut p)
+        }
+    }
+    return nodes
+}
+
+pub fn perft(p: *mut Pos, depth: int) -> i64 {
+    return perft_rec(mut p, depth)
+}
+
+pub fn perft_divide(p: *mut Pos, depth: int, allocator: *mut mem::Allocator) {
+    let t0 = now_seconds()
+    let mut list = [256]int(fill = 0)
+    let n = gen_moves(p, &mut list, false)
+    let d = if depth >= 1 then depth else 1
+    let mut total: i64 = 0
+    for i in 0..n {
+        let m = list[i]
+        if do_move(mut p, m) {
+            let cnt = perft_rec(mut p, d - 1)
+            unmake_move(mut p)
+            println(move_to_str(m, mut allocator), ": ", cnt)
+            set total += cnt
+        }
+    }
+    let mut sec = now_seconds() - t0
+    if sec < 0.000001 { set sec = 0.000001 }
+    println("")
+    println("Nodes searched: ", total)
+    println("Time: ", Fixed.from(sec, 3), " s   NPS: ", i64(f64(total) / sec))
+}
+
+// Vérifie à chaque nœud : clé incrémentale = clé recalculée, cohérence
+// bitboards/tableau, restauration exacte après annulation.
+pub fn verify(p: *mut Pos, depth: int, ok: *mut bool) {
+    if not *ok { return }
+    if p.key != compute_key(p) { set *ok = false }
+    let mut all: u64 = 0
+    for k in 0..12 { set all = all | p.pieces[k] }
+    if all != p.occ[2] { set *ok = false }
+    if (p.occ[0] | p.occ[1]) != p.occ[2] { set *ok = false }
+    let mut mg = 0
+    let mut eg = 0
+    let mut ph = 0
+    for k in 0..64 {
+        if p.board[k] != EMPTY {
+            set mg += pst_mg(p.board[k], k)
+            set eg += pst_eg(p.board[k], k)
+            set ph += PHASE_INC[p.board[k] % 6]
+        }
+    }
+    if mg != p.mg or eg != p.eg or ph != p.phase { set *ok = false }
+    if depth == 0 or not *ok { return }
+    let key0 = p.key
+    let board0 = p.board
+    let mut list = [256]int(fill = 0)
+    let n = gen_moves(p, &mut list, false)
+    for i in 0..n {
+        if do_move(mut p, list[i]) {
+            verify(mut p, depth - 1, mut ok)
+            unmake_move(mut p)
+            if p.key != key0 { set *ok = false }
+            for k in 0..64 {
+                if p.board[k] != board0[k] { set *ok = false }
+            }
+            if not *ok { return }
+        }
+    }
+}
+
+// La suite complète du Fortran : 6 positions, contrôle à profondeur 3 puis
+// perft jusqu'à la limite de 6 000 000 de nœuds (mode rapide) ou sans
+// limite (full = true). Retourne le nombre d'échecs.
+pub fn perft_suite(full: bool, allocator: *mut mem::Allocator) -> int {
+    let names: Array[Str] = ["Position initiale", "Kiwipete", "Position 3", "Position 4", "Position 5", "Position 6"]
+    let fens: Array[Str] = [
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+        "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+        "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+        "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P3/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+    ]
+    let expect: Array[Array[i64]] = [
+        [20, 400, 8902, 197281, 4865609, 119060324],
+        [48, 2039, 97862, 4085603, 193690690, 0],
+        [14, 191, 2812, 43238, 674624, 11030083],
+        [6, 264, 9467, 422333, 15833292, 0],
+        [44, 1486, 62379, 2103487, 89941194, 0],
+        [47, 1845, 81467, 3065277, 131966677, 0],
+    ]
+    let limit: i64 = if full then 9223372036854775807 else 6000000
+    let mut failures = 0
+    let mut total: i64 = 0
+    let t0 = now_seconds()
+    let mut p = Pos.empty()
+    for ip in 0..6 {
+        if not set_fen(&mut p, fens[ip], mut allocator) {
+            println("FEN invalide : ", fens[ip])
+            set failures += 1
+            continue
+        }
+        println("")
+        println("== ", names[ip], " : ", fens[ip])
+        let mut ok = true
+        verify(&mut p, 3, &mut ok)
+        if ok {
+            println("   controle Zobrist / eval / annulation (prof. 3) : OK")
+        } else {
+            println("   controle Zobrist / eval / annulation (prof. 3) : ECHEC")
+            set failures += 1
+        }
+        for d in 1..7 {
+            let e = expect[ip][d - 1]
+            if e == 0 or e > limit { break }
+            let got = perft(&mut p, d)
+            set total += got
+            if got == e {
+                println("   perft ", d, " = ", got, "  OK")
+            } else {
+                println("   perft ", d, " = ", got, "  ECHEC (attendu ", e, ")")
+                set failures += 1
+            }
+        }
+    }
+    let mut sec = now_seconds() - t0
+    if sec < 0.01 { set sec = 0.01 }
+    println("")
+    println("Total : ", total, " noeuds en ", Fixed.from(sec, 2), " s  (", i64(f64(total) / sec), " noeuds/s)")
+    if failures == 0 {
+        println("RESULTAT : TOUS LES TESTS REUSSIS")
+    } else {
+        println("RESULTAT : ", failures, " ECHEC(S)")
+    }
+    return failures
+}

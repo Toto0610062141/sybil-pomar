@@ -1,0 +1,1062 @@
+import "std/os"
+import "std/thread"
+import "chess"
+
+// SYBIL-Pomar — recherche (portage de sybil_search.f90, fil unique).
+// Negamax alpha-bêta PVS, approfondissement itératif avec fenêtres
+// d'aspiration, quiescence avec SEE, TT partagée, élagages (coup nul,
+// futilité inverse et directe, razoring, LMP, SEE), réductions LMR,
+// IIR, extension singulière, ordre des coups (TT, SEE/MVV-LVA,
+// killers, contre-coup, historique).
+// Différence assumée avec le Fortran : pas de Lazy SMP (Threads reste
+// accepté en option mais un seul fil cherche) ; les techniques 0.5
+// désactivées par défaut dans le Fortran (capthist, conthist, corrhist,
+// probcut, lmr2, sing2, threadskip, histcopy) sont portées et gardent
+// les mêmes défauts (false), activables par les mêmes options dev_*.
+
+pub let INF = 32000
+pub let MATE = 31000
+pub let MAXPLY = 128
+pub let MATE_BOUND = MATE - MAXPLY
+pub let TB_WIN_SCORE = 30000
+
+// Drapeau d'arrêt partagé avec le fil de lecture UCI.
+pub let STOP_FLAG = thread::AtomicInt(0)
+pub let ABORT_HELPERS = thread::AtomicInt(0)
+pub let PONDERING = thread::AtomicInt(0)
+
+#unsafe let mut was_pondering: bool = false
+#unsafe let mut searching_v: int = 0
+
+pub fn is_searching() -> bool { return searching_v != 0 }
+pub fn set_searching(v: int) { #unsafe set searching_v = v }
+pub fn request_stop() { STOP_FLAG.store(1) }
+pub fn clear_stop() { STOP_FLAG.store(0) }
+
+pub struct Td {
+    pub pos: chess::Pos,
+    pub id: int,
+    pub nodes: i64,
+    pub seldepth: int,
+    pub stopped: bool,
+    pub killers: [256]int,
+    pub history: [768]int,
+    pub counter: [768]int,
+    pub pv_table: [16641]int,
+    pub pv_len: [129]int,
+    pub seval: [129]int,
+    pub root_best: int,
+    pub excluded: [129]int,
+    pub mpc: [129]int,
+    pub mto: [129]int,
+    pub dext: [129]int,
+    pub capt_hist: [4608]int,
+    pub cont: [589824]i16,
+    pub corr: [32768]int,
+}
+
+pub fn Td.make() -> Td {
+    return Td(
+        pos = chess::Pos.empty(),
+        id = 0,
+        nodes = 0,
+        seldepth = 0,
+        stopped = false,
+        killers = [256]int(fill = 0),
+        history = [768]int(fill = 0),
+        counter = [768]int(fill = 0),
+        pv_table = [16641]int(fill = 0),
+        pv_len = [129]int(fill = 0),
+        seval = [129]int(fill = 0),
+        root_best = 0,
+        excluded = [129]int(fill = 0),
+        mpc = [129]int(fill = 0),
+        mto = [129]int(fill = 0),
+        dext = [129]int(fill = 0),
+        capt_hist = [4608]int(fill = 0),
+        cont = [589824]i16(fill = 0),
+        corr = [32768]int(fill = 0),
+    )
+}
+
+// Limites de la recherche en cours
+#unsafe let mut lim_depth: int = MAXPLY - 1
+#unsafe let mut lim_nodes: i64 = 0
+#unsafe let mut soft_ms: i64 = 0
+#unsafe let mut hard_ms: i64 = 0
+#unsafe let mut use_time: bool = false
+#unsafe let mut infinite_v: bool = false
+#unsafe let mut move_overhead_v: int = 30
+#unsafe let mut t_start_s: f64 = 0
+
+pub fn move_overhead() -> int { return move_overhead_v }
+pub fn set_move_overhead(v: int) { #unsafe set move_overhead_v = v }
+pub fn is_infinite() -> bool { return infinite_v }
+pub fn was_pondering_flag() -> bool { return was_pondering }
+
+// Interrupteurs des techniques (mêmes défauts que le Fortran)
+#unsafe let mut F_ASP: bool = true
+#unsafe let mut F_NMP: bool = true
+#unsafe let mut F_RFP: bool = true
+#unsafe let mut F_RAZOR: bool = true
+#unsafe let mut F_IIR: bool = true
+#unsafe let mut F_FUT: bool = true
+#unsafe let mut F_LMP: bool = true
+#unsafe let mut F_LMR: bool = true
+#unsafe let mut F_SEEP: bool = true
+#unsafe let mut F_QSEE: bool = true
+#unsafe let mut F_SING: bool = true
+#unsafe let mut F_TSTAB: bool = false
+#unsafe let mut F_CAPH: bool = false
+#unsafe let mut F_CONTH: bool = false
+#unsafe let mut F_CORR: bool = false
+#unsafe let mut F_LMR2: bool = false
+#unsafe let mut F_PROBCUT: bool = false
+#unsafe let mut F_SING2: bool = false
+#unsafe let mut F_TSKIP: bool = false
+#unsafe let mut F_HCOPY: bool = false
+#unsafe let mut F_REP3: bool = false
+
+pub fn set_feature(name: Str, val: bool) -> bool {
+    if name == "dev_aspiration" { #unsafe set F_ASP = val }
+    else if name == "dev_nullmove" { #unsafe set F_NMP = val }
+    else if name == "dev_rfp" { #unsafe set F_RFP = val }
+    else if name == "dev_razoring" { #unsafe set F_RAZOR = val }
+    else if name == "dev_iir" { #unsafe set F_IIR = val }
+    else if name == "dev_futility" { #unsafe set F_FUT = val }
+    else if name == "dev_lmp" { #unsafe set F_LMP = val }
+    else if name == "dev_lmr" { #unsafe set F_LMR = val }
+    else if name == "dev_seeprune" { #unsafe set F_SEEP = val }
+    else if name == "dev_qsee" { #unsafe set F_QSEE = val }
+    else if name == "dev_singular" { #unsafe set F_SING = val }
+    else if name == "dev_timestab" { #unsafe set F_TSTAB = val }
+    else if name == "dev_capthist" { #unsafe set F_CAPH = val }
+    else if name == "dev_conthist" { #unsafe set F_CONTH = val }
+    else if name == "dev_corrhist" { #unsafe set F_CORR = val }
+    else if name == "dev_lmr2" { #unsafe set F_LMR2 = val }
+    else if name == "dev_probcut" { #unsafe set F_PROBCUT = val }
+    else if name == "dev_singular2" { #unsafe set F_SING2 = val }
+    else if name == "dev_threadskip" { #unsafe set F_TSKIP = val }
+    else if name == "dev_histcopy" { #unsafe set F_HCOPY = val }
+    else if name == "dev_rep3" { #unsafe set F_REP3 = val }
+    else { return false }
+    return true
+}
+
+// Paramètres réglables SPSA (mêmes noms et valeurs que le Fortran)
+let SP_NAMES: Array[Str] = [
+    "rfp_margin", "rfp_improving", "razor_base", "razor_depth", "nmp_base", "nmp_div",
+    "nmp_evaldiv", "fut_base", "fut_depth", "lmp_base", "see_depth", "lmr_base", "lmr_div",
+    "asp_delta", "qs_delta",
+]
+#unsafe let mut SP = [15]int(fill = 0)
+#unsafe let mut LMR_TAB = [4096]int(fill = 0)
+#unsafe let mut last_score_v: int = 0
+#unsafe let mut last_depth_v: int = 0
+#unsafe let mut silent_v: bool = false
+
+pub fn last_score() -> int { return last_score_v }
+pub fn last_depth() -> int { return last_depth_v }
+pub fn set_silent(v: bool) { #unsafe set silent_v = v }
+
+fn sp_at(i: int) -> int { return SP[i] }
+
+pub fn search_init() {
+    let defaults: Array[int] = [80, 60, 200, 150, 3, 3, 200, 100, 110, 3, 90, 75, 225, 20, 200]
+    for i in 0..15 {
+        #unsafe set SP[i] = defaults[i]
+    }
+    lmr_init()
+}
+
+fn lmr_init() {
+    for d in 1..64 {
+        for m in 1..64 {
+            let v = f64(sp_at(11)) / 100.0 + log(f64(d)) * log(f64(m)) / (f64(sp_at(12)) / 100.0)
+            #unsafe set LMR_TAB[d * 64 + m] = int(v)
+        }
+    }
+}
+
+pub fn set_param(name: Str, val: int) -> bool {
+    let mut ok = false
+    let mut lmr_dirty = false
+    for k in 0..15 {
+        if name == fmt_name(k) {
+            #unsafe set SP[k] = val
+            set ok = true
+            if k == 11 or k == 12 { set lmr_dirty = true }
+        }
+    }
+    if lmr_dirty { lmr_init() }
+    return ok
+}
+
+fn fmt_name(k: int) -> Str {
+    // les noms dev_p_<nom> sont comparés côté UCI ; ici SP_NAMES suffit
+    return SP_NAMES[k]
+}
+
+pub fn search_clear(td: *mut Td) {
+    for i in 0..256 { set td.killers[i] = 0 }
+    for i in 0..768 { set td.history[i] = 0 }
+    for i in 0..768 { set td.counter[i] = 0 }
+    for i in 0..4608 { set td.capt_hist[i] = 0 }
+    for i in 0..589824 { set td.cont[i] = 0 }
+    for i in 0..32768 { set td.corr[i] = 0 }
+    tt_clear()
+}
+
+fn has_non_pawn(p: *chess::Pos, c: int) -> bool {
+    return (p.pieces[c * 6 + chess::KNIGHT] | p.pieces[c * 6 + chess::BISHOP] | p.pieces[c * 6 + chess::ROOK] | p.pieces[c * 6 + chess::QUEEN]) != 0
+}
+
+pub fn set_limits(spos: *chess::Pos, depth: int, nodes_lim: i64, movetime: int, wtime: int, btime: int, winc: int, binc: int, mtg: int, inf_flag: bool) {
+    #unsafe set lim_depth = MAXPLY - 1
+    if depth > 0 {
+        #unsafe set lim_depth = if depth < (MAXPLY - 1) then depth else MAXPLY - 1
+    }
+    #unsafe set lim_nodes = nodes_lim
+    #unsafe set infinite_v = inf_flag
+    #unsafe set use_time = false
+    if inf_flag { return }
+    if movetime > 0 {
+        #unsafe set use_time = true
+        #unsafe set hard_ms = i64(movetime) - i64(move_overhead_v)
+        if hard_ms < 1 { #unsafe set hard_ms = 1 }
+        #unsafe set soft_ms = hard_ms
+        return
+    }
+    let mut mytime = 0
+    let mut myinc = 0
+    if spos.side == chess::WHITE {
+        set mytime = wtime
+        set myinc = winc
+    } else {
+        set mytime = btime
+        set myinc = binc
+    }
+    if mytime > 0 {
+        #unsafe set use_time = true
+        let mut avail = i64(mytime) - i64(move_overhead_v)
+        if avail < 1 { set avail = 1 }
+        let mut moves: i64 = 30
+        if mtg > 0 {
+            set moves = i64(mtg)
+            if moves > 40 { set moves = 40 }
+        }
+        let alloc_t = avail / moves + i64(myinc) * 3 / 4
+        let mut hard = alloc_t * 3
+        let alt = avail / 3 + i64(myinc) / 2
+        if alt < hard { set hard = alt }
+        if avail < hard { set hard = avail }
+        if hard < 1 { set hard = 1 }
+        #unsafe set hard_ms = hard
+        #unsafe set soft_ms = if alloc_t < hard then alloc_t else hard
+    }
+}
+
+pub fn set_ponder(flag: bool) {
+    #unsafe set was_pondering = flag
+    if flag {
+        PONDERING.store(1)
+    } else {
+        PONDERING.store(0)
+    }
+}
+
+pub fn elapsed_ms() -> i64 {
+    return i64((os::now() - t_start_s) * 1000.0)
+}
+
+pub fn start_clock() {
+    #unsafe set t_start_s = os::now()
+}
+
+fn check_stop(td: *mut Td) {
+    if td.id == 0 and lim_nodes > 0 {
+        if td.nodes >= lim_nodes { set td.stopped = true }
+    }
+    if (td.nodes & 2047) != 0 { return }
+    if STOP_FLAG.load() != 0 { set td.stopped = true }
+    if td.id == 0 {
+        if was_pondering {
+            if PONDERING.load() == 0 {
+                // ponderhit : l'horloge démarre maintenant
+                #unsafe set was_pondering = false
+                start_clock()
+            }
+        }
+        if use_time and not was_pondering {
+            if elapsed_ms() >= hard_ms { set td.stopped = true }
+        }
+    } else {
+        if ABORT_HELPERS.load() != 0 { set td.stopped = true }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Tri des coups
+
+let VICTIM: Array[int] = [100, 320, 330, 500, 900, 0, 100, 320, 330, 500, 900, 0, 0]
+
+fn score_moves(td: *Td, list: *[256]int, n: int, scores: *mut [256]int, ttmove: int, ply: int, cm: int) {
+    for i in 0..n {
+        let m = list[i]
+        let from = chess::mv_from(m)
+        let to = chess::mv_to(m)
+        let flag = chess::mv_flag(m)
+        if m == ttmove {
+            set scores[i] = 2000000
+        } else if (flag & 4) != 0 {
+            let mut vic = 100
+            if flag != chess::F_EP { set vic = VICTIM[td.pos.board[to]] }
+            if chess::see_ge(&td.pos, m, 0) {
+                set scores[i] = 1000000 + 10 * vic - (td.pos.board[from] % 6)
+            } else {
+                set scores[i] = -200000 + 10 * vic - (td.pos.board[from] % 6)
+            }
+            if F_CAPH { set scores[i] = scores[i] + td.capt_hist[(td.pos.board[from] * 64 + to) * 6 + cap_type(td, m)] / 16 }
+            if flag >= chess::F_PROMO_CAP { set scores[i] = scores[i] + 5000 * ((flag & 3) - 2) }
+        } else if flag >= chess::F_PROMO {
+            set scores[i] = 950000 + 1000 * (flag & 3)
+            if (flag & 3) != 3 { set scores[i] = -300000 }
+        } else if m == td.killers[ply * 2 + 0] {
+            set scores[i] = 900000
+        } else if m == td.killers[ply * 2 + 1] {
+            set scores[i] = 800000
+        } else if m == cm {
+            set scores[i] = 700000
+        } else {
+            set scores[i] = td.history[td.pos.board[from] * 64 + to]
+            if F_CONTH { set scores[i] = scores[i] + cont_score(td, ply, td.pos.board[from], to) }
+        }
+    }
+}
+
+fn cap_type(td: *Td, m: int) -> int {
+    let to = chess::mv_to(m)
+    if chess::mv_flag(m) == chess::F_EP or td.pos.board[to] == chess::EMPTY {
+        return chess::PAWN
+    }
+    return td.pos.board[to] % 6
+}
+
+fn cont_score(td: *Td, ply: int, pc: int, to: int) -> int {
+    let mut total = 0
+    if ply >= 1 {
+        if td.mpc[ply - 1] >= 0 { set total += int(td.cont[((td.mpc[ply - 1] * 64 + td.mto[ply - 1]) * 12 + pc) * 64 + to]) }
+    }
+    if ply >= 2 {
+        if td.mpc[ply - 2] >= 0 { set total += int(td.cont[((td.mpc[ply - 2] * 64 + td.mto[ply - 2]) * 12 + pc) * 64 + to]) }
+    }
+    return total
+}
+
+fn cont_update(td: *mut Td, ply: int, pc: int, to: int, bonus: int) {
+    for k in 1..3 {
+        if ply >= k {
+            if td.mpc[ply - k] >= 0 {
+                let idx = ((td.mpc[ply - k] * 64 + td.mto[ply - k]) * 12 + pc) * 64 + to
+                let mut h = int(td.cont[idx])
+                hist_update(&mut h, bonus)
+                set td.cont[idx] = i16(h)
+            }
+        }
+    }
+}
+
+fn corr_index(p: *chess::Pos) -> int {
+    return int(p.pawn_key & 16383)
+}
+
+fn pick(list: *mut [256]int, scores: *mut [256]int, n: int, i: int) {
+    let mut b = i
+    for j in (i + 1)..n {
+        if scores[j] > scores[b] { set b = j }
+    }
+    if b != i {
+        let t = list[i]
+        set list[i] = list[b]
+        set list[b] = t
+        let t2 = scores[i]
+        set scores[i] = scores[b]
+        set scores[b] = t2
+    }
+}
+
+fn hist_update(h: *mut int, bonus: int) {
+    let ab = if bonus < 0 then 0 - bonus else bonus
+    set *h = *h + bonus - (*h) * ab / 16384
+}
+
+// ---------------------------------------------------------------------
+// Quiescence
+
+fn qsearch(td: *mut Td, alpha_in: int, beta: int, ply: int) -> int {
+    let mut alpha = alpha_in
+    set td.nodes += 1
+    set td.pv_len[ply] = ply
+    check_stop(mut td)
+    if td.stopped { return 0 }
+    if ply > td.seldepth { set td.seldepth = ply }
+    if ply >= MAXPLY - 1 {
+        return chess::evaluate(&td.pos)
+    }
+    let chk = chess::in_check(&td.pos)
+    let mut best = 0
+    let mut list = [256]int(fill = 0)
+    let mut n = 0
+    if chk {
+        set best = 0 - INF
+        set n = chess::gen_moves(&td.pos, &mut list, false)
+    } else {
+        set best = chess::evaluate(&td.pos)
+        if best >= beta { return best }
+        if best > alpha { set alpha = best }
+        set n = chess::gen_moves(&td.pos, &mut list, true)
+    }
+    let mut scores = [256]int(fill = 0)
+    score_moves(td, &list, n, &mut scores, 0, ply, 0)
+    let mut legal = 0
+    for i in 0..n {
+        pick(&mut list, &mut scores, n, i)
+        let m = list[i]
+        if not chk {
+            let flag = chess::mv_flag(m)
+            if flag < chess::F_PROMO {
+                let mut vic = 100
+                if flag != chess::F_EP { set vic = VICTIM[td.pos.board[chess::mv_to(m)]] }
+                if (best + vic + sp_at(14)) <= alpha { continue }
+            }
+            if F_QSEE and scores[i] < 0 { continue }
+        }
+        if not chess::do_move(&mut td.pos, m) { continue }
+        set legal += 1
+        let score = 0 - qsearch(mut td, 0 - beta, 0 - alpha, ply + 1)
+        chess::unmake_move(&mut td.pos)
+        if td.stopped { return 0 }
+        if score > best {
+            set best = score
+            if score > alpha {
+                set alpha = score
+                if alpha >= beta { return best }
+            }
+        }
+    }
+    if chk and legal == 0 { set best = 0 - MATE + ply }
+    return best
+}
+
+// ---------------------------------------------------------------------
+// Negamax alpha-bêta PVS avec élagages et réductions
+
+fn score_to_tt(s: int, ply: int) -> int {
+    let mut r = s
+    if s >= MATE_BOUND { set r = s + ply }
+    if s <= (0 - MATE_BOUND) { set r = s - ply }
+    return r
+}
+
+fn score_from_tt(s: int, ply: int) -> int {
+    let mut r = s
+    if s >= MATE_BOUND { set r = s - ply }
+    if s <= (0 - MATE_BOUND) { set r = s + ply }
+    return r
+}
+
+fn negamax(td: *mut Td, alpha_in: int, beta_in: int, depth_in: int, ply: int, null_ok: bool) -> int {
+    let mut alpha = alpha_in
+    let mut beta = beta_in
+    let mut depth = depth_in
+    set td.pv_len[ply] = ply
+    let pvnode = (beta - alpha) > 1
+    let excl = td.excluded[ply]
+
+    if ply > 0 {
+        set td.nodes += 1
+        check_stop(mut td)
+        if td.stopped { return 0 }
+        let rep = if F_REP3 then chess::is_repetition_ply(&td.pos, ply) else chess::is_repetition(&td.pos)
+        if rep or chess::insufficient(&td.pos) { return 0 }
+        if td.pos.halfmove >= 100 {
+            let mut b0 = 0
+            if chess::in_check(&td.pos) {
+                if not chess::has_legal_move(&mut td.pos) { set b0 = 0 - MATE + ply }
+            }
+            return b0
+        }
+        if alpha < (0 - MATE + ply) { set alpha = 0 - MATE + ply }
+        if beta > (MATE - ply - 1) { set beta = MATE - ply - 1 }
+        if alpha >= beta { return alpha }
+        if (tb_max() > 0) and (excl == 0) {
+            if popcount(td.pos.occ[2]) <= tb_max() {
+                let k = syzygy_wdl(&td.pos)
+                if k >= 0 {
+                    let mut b0 = 0
+                    if k == 4 { set b0 = TB_WIN_SCORE - ply }
+                    else if k == 0 { set b0 = 0 - TB_WIN_SCORE + ply }
+                    else if k == 3 { set b0 = 1 }
+                    else if k == 1 { set b0 = -1 }
+                    else { set b0 = 0 }
+                    let mut dstore = depth + 6
+                    if dstore > 250 { set dstore = 250 }
+                    tt_store(td.pos.key, 0, b0, dstore, TT_EXACT)
+                    return b0
+                }
+            }
+        }
+    }
+
+    let chk = chess::in_check(&td.pos)
+    if chk { set depth += 1 }
+    if depth <= 0 {
+        return qsearch(mut td, alpha, beta, ply)
+    }
+    if ply >= MAXPLY - 1 {
+        return chess::evaluate(&td.pos)
+    }
+    if ply > td.seldepth { set td.seldepth = ply }
+
+    let mut ttmove = 0
+    let mut ttscore = 0
+    let mut ttdepth = -1
+    let mut ttbound = TT_NONE
+    let hit = tt_probe(td.pos.key, &mut ttmove, &mut ttscore, &mut ttdepth, &mut ttbound)
+    if hit { set ttscore = score_from_tt(ttscore, ply) }
+    if hit and (not pvnode) and (ply > 0) and (ttdepth >= depth) and (excl == 0) {
+        if (ttbound == TT_EXACT) or ((ttbound == TT_LOWER) and (ttscore >= beta)) or ((ttbound == TT_UPPER) and (ttscore <= alpha)) {
+            return ttscore
+        }
+    }
+
+    let mut seval = 0
+    let mut eval = 0
+    let mut improving = false
+    if chk {
+        set seval = 0 - INF
+        set eval = 0 - INF
+        set improving = false
+    } else {
+        set seval = chess::evaluate(&td.pos)
+        if F_CORR {
+            let ci = corr_index(&td.pos)
+            let mut v = seval + td.corr[td.pos.side * 16384 + ci] / 256
+            if v < (1 - MATE_BOUND) { set v = 1 - MATE_BOUND }
+            if v > (MATE_BOUND - 1) { set v = MATE_BOUND - 1 }
+            set seval = v
+        }
+        set eval = seval
+        if hit and (ttscore < MATE_BOUND) and (ttscore > (0 - MATE_BOUND)) {
+            if (ttbound == TT_EXACT) or ((ttbound == TT_LOWER) and (ttscore > eval)) or ((ttbound == TT_UPPER) and (ttscore < eval)) {
+                set eval = ttscore
+            }
+        }
+        set improving = true
+        if ply >= 2 { set improving = seval > td.seval[ply - 2] }
+    }
+    set td.seval[ply] = seval
+
+    // élagages avant la boucle (nœuds non principaux)
+    if (not pvnode) and (not chk) and (ply > 0) and (excl == 0) {
+        if F_RFP and (depth <= 8) and (beta < MATE_BOUND) and (beta > (0 - MATE_BOUND)) {
+            let margin = sp_at(0) * depth - (if improving then sp_at(1) else 0)
+            if (eval - margin) >= beta { return eval }
+        }
+        if F_RAZOR and (depth <= 3) and ((eval + sp_at(2) + sp_at(3) * depth) < alpha) {
+            let score = qsearch(mut td, alpha, beta, ply)
+            if td.stopped { return 0 }
+            if score <= alpha { return score }
+        }
+        if F_NMP and null_ok and (depth >= 3) and (eval >= beta) and (beta < MATE_BOUND) and (beta > (0 - MATE_BOUND)) and has_non_pawn(&td.pos, td.pos.side) {
+            // Forme Fortran exacte : r = nmp_base + depth/nmp_div +
+            // min((eval-beta)/nmp_evaldiv, 3). Le 3 plafonne le seul terme
+            // (eval-beta), ce n'est pas nmp_base (audit §3.3 infirmé).
+            let nmp_div = if sp_at(5) > 1 then sp_at(5) else 1
+            let nmp_ediv = if sp_at(6) > 1 then sp_at(6) else 1
+            let mut eterm = (eval - beta) / nmp_ediv
+            if eterm > 3 { set eterm = 3 }
+            let r = sp_at(4) + depth / nmp_div + eterm
+            chess::do_null(&mut td.pos)
+            set td.mpc[ply] = -1
+            set td.dext[ply + 1] = td.dext[ply]
+            let score = 0 - negamax(mut td, 0 - beta, 0 - beta + 1, depth - 1 - r, ply + 1, false)
+            chess::undo_null(&mut td.pos)
+            if td.stopped { return 0 }
+            if score >= beta {
+                if score >= MATE_BOUND { return beta }
+                return score
+            }
+        }
+    }
+
+    // ProbCut
+    if F_PROBCUT and (not pvnode) and (not chk) and (ply > 0) and (excl == 0) and (depth >= 5) and (beta < MATE_BOUND) and (beta > (0 - MATE_BOUND)) {
+        let mut rbeta = beta + 200
+        if rbeta > (MATE_BOUND - 1) { set rbeta = MATE_BOUND - 1 }
+        let skip = hit and (ttdepth >= depth - 3) and (ttscore < rbeta)
+        if not skip {
+            let mut plist = [256]int(fill = 0)
+            let pn = chess::gen_moves(&td.pos, &mut plist, true)
+            let mut pscores = [256]int(fill = 0)
+            score_moves(td, &plist, pn, &mut pscores, ttmove, ply, 0)
+            for i in 0..pn {
+                pick(&mut plist, &mut pscores, pn, i)
+                let m = plist[i]
+                if not chess::see_ge(&td.pos, m, rbeta - eval) { continue }
+                let pcm = td.pos.board[chess::mv_from(m)]
+                if not chess::do_move(&mut td.pos, m) { continue }
+                set td.mpc[ply] = pcm
+                set td.mto[ply] = chess::mv_to(m)
+                set td.dext[ply + 1] = td.dext[ply]
+                let mut score = 0 - qsearch(mut td, 0 - rbeta, 0 - rbeta + 1, ply + 1)
+                if score >= rbeta {
+                    set score = 0 - negamax(mut td, 0 - rbeta, 0 - rbeta + 1, depth - 4, ply + 1, true)
+                }
+                chess::unmake_move(&mut td.pos)
+                if td.stopped { return 0 }
+                if score >= rbeta {
+                    tt_store(td.pos.key, m, score_to_tt(score, ply), depth - 3, TT_LOWER)
+                    return score
+                }
+            }
+        }
+    }
+
+    if F_IIR and (depth >= 4) and (ttmove == 0) { set depth -= 1 }
+
+    let mut cm = 0
+    let mut prev = 0
+    let mut prev_to = 0
+    if td.pos.hist_len > 0 {
+        set prev = td.pos.u_move[td.pos.hist_len - 1]
+        if prev != 0 {
+            set prev_to = chess::mv_to(prev)
+            set cm = td.counter[td.pos.board[prev_to] * 64 + prev_to]
+        }
+    }
+
+    let mut list = [256]int(fill = 0)
+    let n = chess::gen_moves(&td.pos, &mut list, false)
+    let mut scores = [256]int(fill = 0)
+    score_moves(td, &list, n, &mut scores, ttmove, ply, cm)
+
+    let mut best = 0 - INF
+    let mut bestmove = 0
+    let mut legal = 0
+    let mut nquiets = 0
+    let mut quiets = [256]int(fill = 0)
+    let mut ncaps = 0
+    let mut caps = [256]int(fill = 0)
+    for i in 0..n {
+        pick(&mut list, &mut scores, n, i)
+        let m = list[i]
+        if m == excl { continue }
+        let flag = chess::mv_flag(m)
+        let quiet = ((flag & 4) == 0) and (flag < chess::F_PROMO)
+
+        if (ply > 0) and (best > (0 - MATE_BOUND)) and (not chk) {
+            if quiet {
+                if F_LMP and (depth <= 6) {
+                    let lmp_lim = (sp_at(9) + depth * depth) / (if improving then 1 else 2)
+                    if nquiets >= lmp_lim { continue }
+                }
+                if F_FUT and (depth <= 6) and (not pvnode) and ((eval + sp_at(7) + sp_at(8) * depth) <= alpha) { continue }
+            } else if F_SEEP and (depth <= 6) and (scores[i] < 0) {
+                if not chess::see_ge(&td.pos, m, 0 - sp_at(10) * depth) { continue }
+            }
+        }
+
+        let mut ext = 0
+        if F_SING and (m == ttmove) and (ply > 0) and (depth >= 8) and (excl == 0) and hit and ((ttbound == TT_LOWER) or (ttbound == TT_EXACT)) and (ttdepth >= depth - 3) and (ttscore < MATE_BOUND) and (ttscore > (0 - MATE_BOUND)) {
+            let sbeta = ttscore - 2 * depth
+            set td.excluded[ply] = m
+            let score = negamax(mut td, sbeta - 1, sbeta, (depth - 1) / 2, ply, false)
+            set td.excluded[ply] = 0
+            if td.stopped { return 0 }
+            if score < sbeta {
+                set ext = 1
+                if F_SING2 and (not pvnode) and (score < sbeta - 25) and (td.dext[ply] < 8) { set ext = 2 }
+            } else if sbeta >= beta {
+                return sbeta
+            } else if F_SING2 and (ttscore >= beta) {
+                set ext = -1
+            }
+        }
+
+        let pcm = td.pos.board[chess::mv_from(m)]
+        if not chess::do_move(&mut td.pos, m) { continue }
+        set legal += 1
+        set td.mpc[ply] = pcm
+        set td.mto[ply] = chess::mv_to(m)
+        set td.dext[ply + 1] = td.dext[ply]
+        if ext >= 2 { set td.dext[ply + 1] = td.dext[ply] + 1 }
+        let gives = chess::in_check(&td.pos)
+        if quiet {
+            set quiets[nquiets] = m
+            set nquiets += 1
+        } else if (flag & 4) != 0 {
+            set caps[ncaps] = m
+            set ncaps += 1
+        }
+        let new_depth = depth - 1 + ext
+
+        let mut score = 0
+        if legal == 1 {
+            set score = 0 - negamax(mut td, 0 - beta, 0 - alpha, new_depth, ply + 1, true)
+        } else {
+            let mut r = 0
+            if F_LMR and (depth >= 3) and (legal > (1 + (if pvnode then 1 else 0))) and quiet {
+                let dd = if depth < 63 then depth else 63
+                let ll = if legal < 63 then legal else 63
+                set r = LMR_TAB[dd * 64 + ll]
+                if pvnode { set r -= 1 }
+                if (m == td.killers[ply * 2 + 0]) or (m == td.killers[ply * 2 + 1]) or (m == cm) { set r -= 1 }
+                if not improving { set r += 1 }
+                if gives { set r -= 1 }
+                let hsum = td.history[pcm * 64 + td.mto[ply]]
+                if F_CONTH {
+                    let hs = hsum + cont_score(td, ply, pcm, td.mto[ply])
+                    set r = r - hs / 12000
+                } else {
+                    set r = r - hsum / 8000
+                }
+                if F_LMR2 and (ttmove != 0) {
+                    if ((chess::mv_flag(ttmove) & 4) != 0) { set r += 1 }
+                }
+                if r < 0 { set r = 0 }
+                if r > (new_depth - 1) { set r = new_depth - 1 }
+            } else if F_LMR2 and (depth >= 3) and (legal > 3) and (not quiet) and (scores[i] < 0) {
+                let dd = if depth < 63 then depth else 63
+                let ll = if legal < 63 then legal else 63
+                set r = LMR_TAB[dd * 64 + ll] / 2
+                if r < 0 { set r = 0 }
+                if r > (new_depth - 1) { set r = new_depth - 1 }
+            }
+            set score = 0 - negamax(mut td, 0 - alpha - 1, 0 - alpha, new_depth - r, ply + 1, true)
+            if (score > alpha) and (r > 0) {
+                set score = 0 - negamax(mut td, 0 - alpha - 1, 0 - alpha, new_depth, ply + 1, true)
+            }
+            if (score > alpha) and (score < beta) {
+                set score = 0 - negamax(mut td, 0 - beta, 0 - alpha, new_depth, ply + 1, true)
+            }
+        }
+        chess::unmake_move(&mut td.pos)
+        if td.stopped { return 0 }
+
+        if score > best {
+            set best = score
+            set bestmove = m
+            if score > alpha {
+                set alpha = score
+                set td.pv_table[ply * 129 + ply] = m
+                let mut k = ply + 1
+                while k < td.pv_len[ply + 1] {
+                    set td.pv_table[ply * 129 + k] = td.pv_table[(ply + 1) * 129 + k]
+                    set k += 1
+                }
+                set td.pv_len[ply] = if td.pv_len[ply + 1] > (ply + 1) then td.pv_len[ply + 1] else ply + 1
+                if ply == 0 { set td.root_best = m }
+                if alpha >= beta {
+                    let bonus0 = 16 * depth * depth
+                    let bonus = if bonus0 < 1600 then bonus0 else 1600
+                    if F_CAPH {
+                        for k2 in 0..ncaps {
+                            if caps[k2] == m { continue }
+                            let cpc = td.pos.board[chess::mv_from(caps[k2])]
+                            let cto = chess::mv_to(caps[k2])
+                            let mut hh = td.capt_hist[(cpc * 64 + cto) * 6 + cap_type(td, caps[k2])]
+                            hist_update(&mut hh, 0 - bonus)
+                            set td.capt_hist[(cpc * 64 + cto) * 6 + cap_type(td, caps[k2])] = hh
+                        }
+                        if (not quiet) and ((flag & 4) != 0) {
+                            let mut hh = td.capt_hist[(td.pos.board[chess::mv_from(m)] * 64 + chess::mv_to(m)) * 6 + cap_type(td, m)]
+                            hist_update(&mut hh, bonus)
+                            set td.capt_hist[(td.pos.board[chess::mv_from(m)] * 64 + chess::mv_to(m)) * 6 + cap_type(td, m)] = hh
+                        }
+                    }
+                    if quiet {
+                        if td.killers[ply * 2 + 0] != m {
+                            set td.killers[ply * 2 + 1] = td.killers[ply * 2 + 0]
+                            set td.killers[ply * 2 + 0] = m
+                        }
+                        if prev != 0 { set td.counter[td.pos.board[prev_to] * 64 + prev_to] = m }
+                        for k2 in 0..nquiets {
+                            let pc2 = td.pos.board[chess::mv_from(quiets[k2])]
+                            let to2 = chess::mv_to(quiets[k2])
+                            let mut hh = td.history[pc2 * 64 + to2]
+                            if quiets[k2] == m {
+                                hist_update(&mut hh, bonus)
+                                if F_CONTH { cont_update(mut td, ply, pc2, to2, bonus) }
+                            } else {
+                                hist_update(&mut hh, 0 - bonus)
+                                if F_CONTH { cont_update(mut td, ply, pc2, to2, 0 - bonus) }
+                            }
+                            set td.history[pc2 * 64 + to2] = hh
+                        }
+                    }
+                    break
+                }
+            }
+        }
+    }
+
+    if legal == 0 {
+        if excl != 0 {
+            return alpha
+        } else if chk {
+            return 0 - MATE + ply
+        }
+        return 0
+    }
+    if excl != 0 { return best }
+
+    let mut bound = TT_UPPER
+    if best >= beta {
+        set bound = TT_LOWER
+    } else if best > alpha_in {
+        set bound = TT_EXACT
+    }
+    tt_store(td.pos.key, bestmove, score_to_tt(best, ply), depth, bound)
+
+    if F_CORR and (not chk) and (best < MATE_BOUND) and (best > (0 - MATE_BOUND)) {
+        if (bestmove == 0) or (((chess::mv_flag(bestmove) & 4) == 0) and (chess::mv_flag(bestmove) < chess::F_PROMO)) {
+            let bad_lower = (bound == TT_LOWER) and (best <= seval)
+            let bad_upper = (bound == TT_UPPER) and (best >= seval)
+            if (not bad_lower) and (not bad_upper) {
+                let ci = corr_index(&td.pos)
+                let err = (best - seval) * 256
+                let mut w = depth + 1
+                if w > 16 { set w = 16 }
+                let mut nv = (td.corr[td.pos.side * 16384 + ci] * (256 - w) + err * w) / 256
+                if nv < (0 - 128 * 256) { set nv = 0 - 128 * 256 }
+                if nv > (128 * 256) { set nv = 128 * 256 }
+                set td.corr[td.pos.side * 16384 + ci] = nv
+            }
+        }
+    }
+    return best
+}
+
+// ---------------------------------------------------------------------
+// Émission UCI (stdout + flush immédiat, comme le flush Fortran)
+
+#link("rt_out_flush") extern fn rt_out_flush()
+
+pub fn emit(line: Str) {
+    println(line)
+    #unsafe rt_out_flush()
+}
+
+pub fn emit_bestmove(td: *Td, best_move: int, allocator: *mut mem::Allocator) {
+    if (td.pv_len[0] >= 2) and (td.pv_table[0] == best_move) {
+        let bm = chess::move_to_str(best_move, mut allocator)
+        let pm = chess::move_to_str(td.pv_table[1], mut allocator)
+        emit(fmt(mut allocator, "bestmove ${bm} ponder ${pm}"))
+    } else {
+        let bm = chess::move_to_str(best_move, mut allocator)
+        emit(fmt(mut allocator, "bestmove ${bm}"))
+    }
+}
+
+// Fil principal : approfondissement itératif + fenêtres d'aspiration.
+// Retourne le meilleur coup ; les lignes info sont émises au fil de l'eau
+// (sauf si silent_v).
+fn main_search(td: *mut Td, first_legal: int, legal: int, allocator: *mut mem::Allocator) -> int {
+    let mut best_move = 0
+    let mut prev_score = 0
+    let mut prev_best = 0
+    let mut stable = 0
+    if legal == 0 { return 0 }
+    let mut d = 1
+    while d <= lim_depth {
+        set td.seldepth = 0
+        let mut delta = INF
+        let mut alpha = 0 - INF
+        let mut beta = INF
+        if F_ASP and (d >= 5) {
+            set delta = sp_at(13)
+            set alpha = prev_score - delta
+            if alpha < (0 - INF) { set alpha = 0 - INF }
+            set beta = prev_score + delta
+            if beta > INF { set beta = INF }
+        }
+        let mut score = 0
+        loop {
+            set score = negamax(mut td, alpha, beta, d, 0, true)
+            if td.stopped { break }
+            if score <= alpha {
+                set beta = (alpha + beta) / 2
+                set alpha = score - delta
+                if alpha < (0 - INF) { set alpha = 0 - INF }
+            } else if score >= beta {
+                set beta = score + delta
+                if beta > INF { set beta = INF }
+            } else {
+                break
+            }
+            set delta = delta + delta / 2
+        }
+        if td.stopped {
+            if td.root_best != 0 { set best_move = td.root_best }
+            break
+        }
+        set best_move = td.pv_table[0]
+        let ms = elapsed_ms()
+        let tot = td.nodes
+        if not silent_v {
+            let mut line = fmt(mut allocator, "info depth ${d} seldepth ${td.seldepth}")
+            if (score >= MATE_BOUND) or (score <= (0 - MATE_BOUND)) {
+                if score > 0 {
+                    let mate_in = (MATE - score + 1) / 2
+                    set line = fmt(mut allocator, "${line} score mate ${mate_in}")
+                } else {
+                    let mate_in = 0 - (MATE + score) / 2
+                    set line = fmt(mut allocator, "${line} score mate ${mate_in}")
+                }
+            } else {
+                set line = fmt(mut allocator, "${line} score cp ${score}")
+            }
+            let nps = tot * 1000 / (if ms > 1 then ms else 1)
+            let hf = tt_hashfull()
+            set line = fmt(mut allocator, "${line} nodes ${tot} nps ${nps} hashfull ${hf} time ${ms}")
+            if tb_max() > 0 {
+                let th = tb_hits()
+                set line = fmt(mut allocator, "${line} tbhits ${th}")
+            }
+            set line = fmt(mut allocator, "${line} pv")
+            let mut k = 0
+            while k < td.pv_len[0] {
+                let ms_str = chess::move_to_str(td.pv_table[k], mut allocator)
+                set line = fmt(mut allocator, "${line} ${ms_str}")
+                set k += 1
+            }
+            emit(line)
+        }
+        #unsafe set last_score_v = score
+        #unsafe set last_depth_v = d
+
+        if (lim_nodes > 0) and (td.nodes >= lim_nodes) { break }
+        if best_move == prev_best {
+            set stable += 1
+            if stable > 6 { set stable = 6 }
+        } else {
+            set stable = 0
+        }
+        set prev_best = best_move
+        if use_time and not was_pondering {
+            if legal == 1 { break }
+            let mut soft = soft_ms
+            if F_TSTAB {
+                set soft = soft_ms * (130 - 12 * stable) / 100
+                if ((score - prev_score) > 40) or ((prev_score - score) > 40) { set soft = soft * 13 / 10 }
+            }
+            let lim = if soft < hard_ms then soft else hard_ms
+            if ms >= (lim * 55 / 100) { break }
+        }
+        set prev_score = score
+        if (not infinite_v) and (not was_pondering) and ((score >= MATE_BOUND) or (score <= (0 - MATE_BOUND))) {
+            let dist = MATE - (if score < 0 then 0 - score else score)
+            if d >= (2 * dist + 2) { break }
+        }
+        set d += 1
+    }
+    if best_move == 0 { set best_move = first_legal }
+    return best_move
+}
+
+// Prépare le fil (copie de la position, compteurs), comme run_search Fortran.
+fn prepare_root(td: *mut Td, spos: *chess::Pos, first_out: *mut int, legal_out: *mut int) {
+    chess::pos_copy(&mut td.pos, spos)
+    set td.nodes = 0
+    set td.stopped = false
+    for i in 0..256 { set td.killers[i] = 0 }
+    for i in 0..768 { set td.history[i] = td.history[i] / 2 }
+    set td.root_best = 0
+    set td.seldepth = 0
+    let mut list = [256]int(fill = 0)
+    let n = chess::gen_moves(&td.pos, &mut list, false)
+    let mut legal = 0
+    let mut first_legal = 0
+    for i in 0..n {
+        if chess::do_move(&mut td.pos, list[i]) {
+            chess::unmake_move(&mut td.pos)
+            set legal += 1
+            if first_legal == 0 { set first_legal = list[i] }
+        }
+    }
+    set *first_out = first_legal
+    set *legal_out = legal
+}
+
+// Recherche complète à partir de spos ; émet les info et le bestmove
+// (sauf si silent). Retourne le meilleur coup.
+pub fn run_search(td: *mut Td, spos: *mut chess::Pos, allocator: *mut mem::Allocator) -> int {
+    start_clock()
+    tt_new_search()
+    tb_reset_hits()
+    ABORT_HELPERS.store(0)
+    let mut first_legal = 0
+    let mut legal = 0
+    prepare_root(mut td, spos, &mut first_legal, &mut legal)
+    let mut best_move = main_search(mut td, first_legal, legal, mut allocator)
+    if infinite_v or was_pondering {
+        // attendre stop ou ponderhit (le fil de lecture pose les drapeaux)
+        loop {
+            if STOP_FLAG.load() != 0 { break }
+            if not infinite_v {
+                if PONDERING.load() == 0 { break }
+            }
+            os::sleep(0.001)
+        }
+    }
+    #unsafe set was_pondering = false
+    if best_move == 0 { set best_move = first_legal }
+    if not silent_v {
+        emit_bestmove(td, best_move, mut allocator)
+    }
+    return best_move
+}
+
+// Recherche silencieuse à nombre de nœuds fixe (génération de données).
+pub fn search_fixed(td: *mut Td, p: *chess::Pos, nodes_lim: i64, best_out: *mut int, score_out: *mut int, allocator: *mut mem::Allocator) {
+    start_clock()
+    #unsafe set lim_depth = MAXPLY - 1
+    #unsafe set lim_nodes = nodes_lim
+    #unsafe set use_time = false
+    #unsafe set infinite_v = false
+    #unsafe set silent_v = true
+    tt_new_search()
+    chess::pos_copy(&mut td.pos, p)
+    set td.nodes = 0
+    set td.stopped = false
+    for i in 0..256 { set td.killers[i] = 0 }
+    for i in 0..768 { set td.history[i] = td.history[i] / 2 }
+    set td.root_best = 0
+    let mut list = [256]int(fill = 0)
+    let n = chess::gen_moves(&td.pos, &mut list, false)
+    let mut legal = 0
+    let mut first_legal = 0
+    for i in 0..n {
+        if chess::do_move(&mut td.pos, list[i]) {
+            chess::unmake_move(&mut td.pos)
+            set legal += 1
+            if first_legal == 0 { set first_legal = list[i] }
+        }
+    }
+    #unsafe set last_score_v = 0
+    let bm = main_search(mut td, first_legal, legal, mut allocator)
+    set *best_out = bm
+    set *score_out = last_score_v
+    #unsafe set silent_v = false
+}
+
+// Score de quiescence (pour ne garder que des positions calmes).
+pub fn qscore(td: *mut Td, p: *chess::Pos) -> int {
+    chess::pos_copy(&mut td.pos, p)
+    set td.stopped = false
+    set td.nodes = 1
+    #unsafe set lim_nodes = 0
+    #unsafe set use_time = false
+    return qsearch(mut td, 0 - INF, INF, 0)
+}

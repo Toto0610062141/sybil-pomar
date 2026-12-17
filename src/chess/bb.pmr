@@ -1,0 +1,196 @@
+// SYBIL-Pomar — bitboards et tables d'attaque (portage de sybil_bitboards.F90).
+// L'assembleur PEXT du Fortran n'est pas portable : on garde les magic
+// bitboards classiques du même fichier. Les nombres magiques sont des
+// constantes ci-dessous (trouvés une fois par la recherche d'origine,
+// graine fixe xorshift64*) : plus aucune recherche au démarrage, donc
+// démarrage quasi instantané — un moteur qui met du temps à répondre
+// au premier « uci » peut être refusé par une interface comme Fritz.
+
+#unsafe let mut KNIGHT_ATT = [64]u64(fill = 0)
+#unsafe let mut KING_ATT = [64]u64(fill = 0)
+#unsafe let mut PAWN_ATT = [128]u64(fill = 0)
+
+#unsafe let mut ROOK_MASK = [64]u64(fill = 0)
+#unsafe let mut ROOK_MAGIC = [64]u64(fill = 0)
+#unsafe let mut BISHOP_MASK = [64]u64(fill = 0)
+#unsafe let mut BISHOP_MAGIC = [64]u64(fill = 0)
+#unsafe let mut ROOK_SHIFT = [64]int(fill = 0)
+#unsafe let mut BISHOP_SHIFT = [64]int(fill = 0)
+#unsafe let mut ROOK_TABLE = [262144]u64(fill = 0)
+#unsafe let mut BISHOP_TABLE = [32768]u64(fill = 0)
+
+let ROOK_MAGIC_C: Array[u64] = [
+    0x008000802040001A, 0x0200208100420010, 0x9080200080081000, 0x118010001C080180,
+    0x0100040800021100, 0x8580060044000180, 0x1080010002000080, 0x018010A100004080,
+    0x6243002080004100, 0x2040804000802000, 0x0041806000801000, 0x1842001008420022,
+    0x8000800800040081, 0x8002801200800C00, 0x0154000804023001, 0x8240800040800100,
+    0x2000208000400080, 0x0080808020004001, 0x1110002008040020, 0x8101010008100021,
+    0x1008010005000810, 0x0009010002080400, 0x0430010100040200, 0x5810020000842041,
+    0x0A80802280004008, 0x8410401080200081, 0x002C200100441100, 0x0018001010010200,
+    0x2194A40180080080, 0x0400040080020080, 0x000100050002000C, 0x0840419A00014304,
+    0x0002804009800020, 0x0020005000C00121, 0x4000801000802000, 0x0C08010010100200,
+    0x4004000801010010, 0x0004000200800480, 0x4002504804008102, 0x0000008402000041,
+    0x4025C00098208000, 0x4010002000404000, 0x0400100020008080, 0x040A004010220009,
+    0x8122001020860008, 0x0016000400808100, 0xA081000200010004, 0x0120004095020024,
+    0x005021C005800080, 0x0448244001008900, 0x2210008010200080, 0x0090100480080080,
+    0x0000880024008180, 0x6000800200040080, 0x2023000200040100, 0xD00C01040040A200,
+    0x0800814211042202, 0x4001041022044082, 0x42214020001100CD, 0x0000441001002189,
+    0x4001000C42B00801, 0x00010012080C0005, 0x0010021090011824, 0x6008010024004082,
+]
+
+let BISHOP_MAGIC_C: Array[u64] = [
+    0x00A8208800802481, 0x44480128408500A0, 0x303008CA00410004, 0x2010890E00068802,
+    0x0021104001024800, 0x0103104210020004, 0x8180881410442C81, 0x8250410880904000,
+    0x8000046008014100, 0x0000040102020210, 0x2300081084008400, 0x0200124085020010,
+    0x0020108820320005, 0x0000410402409008, 0x000001440E094000, 0x000022030D281280,
+    0x00C041200212022C, 0x0020062508009303, 0x0040404808802080, 0x0120810802004010,
+    0x4204046282A00000, 0x0008401A00422004, 0x0000502A01100800, 0x2040880844040102,
+    0x2010420108024420, 0x04080800041088A0, 0x0408020104262200, 0x0240044014010060,
+    0x0048820084010408, 0x1089120003004104, 0x8504010800481200, 0x2000861005010085,
+    0x0010023206211400, 0x4014446401021001, 0x4802003200100180, 0x8310842008040100,
+    0x002C100400108028, 0x1030100480024244, 0x0042040100004810, 0x8404210200004064,
+    0x0088321005201042, 0xC816048460008401, 0x5001840048040100, 0x0400004202280800,
+    0x0004400102102100, 0x0120240408100420, 0x0010010101044422, 0x2401014400800104,
+    0x82028A9088204146, 0x1080840101304400, 0x8084450098044280, 0x0440008046080040,
+    0x0005040803040100, 0x0000100230010100, 0x080808C108120800, 0x800204111A0A0040,
+    0x0A01009804010400, 0x0040214118111010, 0x08800210540C0400, 0xC0208280C0208810,
+    0x00D0040010020888, 0x0000040409102100, 0x00000A0250020200, 0x0832501000848080,
+]
+
+#unsafe let mut bb_ready: bool = false
+
+pub fn knight_att(sq: int) -> u64 { return KNIGHT_ATT[sq] }
+pub fn king_att(sq: int) -> u64 { return KING_ATT[sq] }
+pub fn pawn_att(sq: int, color: int) -> u64 { return PAWN_ATT[color * 64 + sq] }
+pub fn bit(sq: int) -> u64 { return u64(1) << u64(sq) }
+
+fn set_if(bb: *mut u64, f: int, r: int) {
+    if (f >= 0 and f <= 7 and r >= 0 and r <= 7) {
+        set *bb = *bb | bit(r * 8 + f)
+    }
+}
+
+fn init_leapers() {
+    let kdf: Array[int] = [1, 2, 2, 1, -1, -2, -2, -1]
+    let kdr: Array[int] = [2, 1, -1, -2, -2, -1, 1, 2]
+    let gdf: Array[int] = [1, 1, 1, 0, -1, -1, -1, 0]
+    let gdr: Array[int] = [1, 0, -1, -1, -1, 0, 1, 1]
+    for sq in 0..64 {
+        let f = sq % 8
+        let r = sq / 8
+        let mut ka: u64 = 0
+        let mut ga: u64 = 0
+        let mut pw: u64 = 0
+        let mut pb: u64 = 0
+        for k in 0..8 {
+            set_if(&mut ka, f + kdf[k], r + kdr[k])
+            set_if(&mut ga, f + gdf[k], r + gdr[k])
+        }
+        set_if(&mut pw, f - 1, r + 1)
+        set_if(&mut pw, f + 1, r + 1)
+        set_if(&mut pb, f - 1, r - 1)
+        set_if(&mut pb, f + 1, r - 1)
+        #unsafe set KNIGHT_ATT[sq] = ka
+        #unsafe set KING_ATT[sq] = ga
+        #unsafe set PAWN_ATT[sq] = pw
+        #unsafe set PAWN_ATT[64 + sq] = pb
+    }
+}
+
+fn on_board(f: int, r: int) -> bool { return f >= 0 and f <= 7 and r >= 0 and r <= 7 }
+
+// Attaques glissantes de référence (initialisation seulement)
+fn slide_attacks(sq: int, occ: u64, rook: bool) -> u64 {
+    let rdf: Array[int] = [1, -1, 0, 0]
+    let rdr: Array[int] = [0, 0, 1, -1]
+    let bdf: Array[int] = [1, 1, -1, -1]
+    let bdr: Array[int] = [1, -1, 1, -1]
+    let mut a: u64 = 0
+    for d in 0..4 {
+        let df = if rook then rdf[d] else bdf[d]
+        let dr = if rook then rdr[d] else bdr[d]
+        let mut f = (sq % 8) + df
+        let mut r = (sq / 8) + dr
+        while on_board(f, r) {
+            let s = r * 8 + f
+            set a = a | bit(s)
+            if (occ & bit(s)) != 0 { break }
+            set f += df
+            set r += dr
+        }
+    }
+    return a
+}
+
+fn slide_mask(sq: int, rook: bool) -> u64 {
+    let rdf: Array[int] = [1, -1, 0, 0]
+    let rdr: Array[int] = [0, 0, 1, -1]
+    let bdf: Array[int] = [1, 1, -1, -1]
+    let bdr: Array[int] = [1, -1, 1, -1]
+    let mut a: u64 = 0
+    for d in 0..4 {
+        let df = if rook then rdf[d] else bdf[d]
+        let dr = if rook then rdr[d] else bdr[d]
+        let mut f = (sq % 8) + df
+        let mut r = (sq / 8) + dr
+        while (on_board(f + df, r + dr) and on_board(f, r)) {
+            set a = a | bit(r * 8 + f)
+            set f += df
+            set r += dr
+        }
+    }
+    return a
+}
+
+// Remplit les tables d'attaque d'une case a partir de son nombre
+// magique (constante) : enumeration des occupations du masque.
+fn build_tables(sq: int, rook: bool, magic: u64) {
+    let mask = slide_mask(sq, rook)
+    let bits = popcount(mask)
+    let shift = 64 - bits
+    let mut sub: u64 = 0
+    loop {
+        let att = slide_attacks(sq, sub, rook)
+        let idx = int(wrapping_mul(sub, magic) >> u64(shift))
+        if rook {
+            #unsafe set ROOK_TABLE[sq * 4096 + idx] = att
+        } else {
+            #unsafe set BISHOP_TABLE[sq * 512 + idx] = att
+        }
+        set sub = wrapping_sub(sub, mask) & mask
+        if sub == 0 { break }
+    }
+    if rook {
+        #unsafe set ROOK_MASK[sq] = mask
+        #unsafe set ROOK_MAGIC[sq] = magic
+        #unsafe set ROOK_SHIFT[sq] = shift
+    } else {
+        #unsafe set BISHOP_MASK[sq] = mask
+        #unsafe set BISHOP_MAGIC[sq] = magic
+        #unsafe set BISHOP_SHIFT[sq] = shift
+    }
+}
+
+pub fn bb_init() {
+    if bb_ready { return }
+    init_leapers()
+    for sq in 0..64 {
+        build_tables(sq, true, ROOK_MAGIC_C[sq])
+        build_tables(sq, false, BISHOP_MAGIC_C[sq])
+    }
+    #unsafe set bb_ready = true
+}
+
+pub fn rook_attacks(sq: int, occ: u64) -> u64 {
+    let idx = int(wrapping_mul(occ & ROOK_MASK[sq], ROOK_MAGIC[sq]) >> u64(ROOK_SHIFT[sq]))
+    return ROOK_TABLE[sq * 4096 + idx]
+}
+
+pub fn bishop_attacks(sq: int, occ: u64) -> u64 {
+    let idx = int(wrapping_mul(occ & BISHOP_MASK[sq], BISHOP_MAGIC[sq]) >> u64(BISHOP_SHIFT[sq]))
+    return BISHOP_TABLE[sq * 512 + idx]
+}
+
+pub fn queen_attacks(sq: int, occ: u64) -> u64 {
+    return rook_attacks(sq, occ) | bishop_attacks(sq, occ)
+}

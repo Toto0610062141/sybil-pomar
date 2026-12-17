@@ -1,0 +1,86 @@
+# SYBIL-Pomar
+
+Portage en langage **Pomar** de **SYBIL Fortran 0.6.0**, le moteur d'échecs UCI
+de Thomas. Le moteur parle le protocole UCI et s'annonce sous le nom
+`SYBIL-Pomar v2` (version courante) ; la version 1.0 est conservée dans le
+dépôt pour permettre la comparaison directe entre les deux versions.
+
+## Contenu du dépôt
+
+- `src/` — sources Pomar de la **v2** (version courante).
+- `v1/` — sources Pomar de la **1.0**, inchangées depuis leur livraison.
+- `docs/RAPPORT-v1.md` — rapport du portage Fortran → Pomar (décembre 2026).
+- `docs/RAPPORT-v2.md` — rapport de la v2 : audit point par point du code v1,
+  corrections appliquées et mesures de validation.
+
+Les binaires (Linux et Windows) ne sont pas dans le dépôt : ils sont joints à
+la release GitHub `v2`.
+
+## Versions
+
+### 1.0 (16 décembre 2026)
+
+Portage complet du Fortran 0.6.0 : bitboards magiques (l'assembleur PEXT du
+Fortran n'est pas portable), évaluation et recherche fidèles à la référence,
+livre Polyglot, table KPK exacte. Détail et mesures dans
+`docs/RAPPORT-v1.md`. L'exécutable Windows de la 1.0 a été confirmé par Thomas
+sous Deep Fritz 8.
+
+### v2 (17 décembre 2026)
+
+Corrections issues d'un audit externe, chaque point vérifié dans le code réel
+avant d'être corrigé (deux diagnostics de l'audit se sont révélés faux, un
+point était déjà correct — voir le rapport) :
+
+- **SEE corrigé** pour la prise en passant et les promotions (le défaut
+  existait aussi dans le Fortran d'origine) ;
+- **validation FEN renforcée** (rangs complets, cohérence de la case en
+  passant avec le camp au trait) ;
+- optimisations : passage de la liste de coups par pointeur dans le tri,
+  initialisation KPK sur les 8 cases voisines du roi, tirage du livre en
+  entier exact, recalcul de la table LMR limité aux paramètres concernés.
+
+## Chiffres vérifiés
+
+- **Perft** (suite complète) : **577 249 005 nœuds**, identique entre la 1.0
+  et la v2, et conforme au Fortran de référence (« TOUS LES TESTS
+  REUSSIS »). Suite rapide : 15 726 745 nœuds.
+- **Évaluation statique** : **24/24 identique** au Fortran 0.6.0 (et entre v1
+  et v2) sur un jeu de 24 positions variées.
+- **Vitesse** : bench perft de la v2 à 7 580 274 nœuds/s contre 7 332 843
+  pour la v1, soit **+3,4 %** (mesures séquentielles, même machine). En
+  recherche, la v1 tournait à environ 72 % de la vitesse du Fortran.
+- Contrôle de santé v2 : dialogue UCI complet sans plantage, 10 parties
+  d'auto-contrôle contre la v1 (5,0–5,0, aucun coup illégal) — simple
+  vérification de bon fonctionnement, pas une mesure de force.
+
+**Note honnête sur la force** : un match de force v1 contre v2 (100 parties,
+cadence 10 s + 0,1 s/coup) est en cours. Tant qu'il n'est pas terminé, aucun
+écart de force entre la v2 et la 1.0 n'est revendiqué.
+
+## Ce qui n'est pas porté
+
+- **Syzygy** : l'option UCI `SyzygyPath` est acceptée mais les sondes
+  répondent « non disponible » (branchement Fathom non fait, jamais de faux
+  positif).
+- **Recherche multi-fil** : l'option `Threads` est acceptée mais sans effet ;
+  la recherche est mono-fil.
+- **datagen** (génération de données d'entraînement du Fortran) : non porté,
+  la commande le signale explicitement.
+
+## Compilation
+
+Compilateur **Pomar 0.1.1** (dépôt `bbodi/pomarlang`), depuis le dossier des
+sources (`src/` pour la v2, `v1/` pour la 1.0) :
+
+```bash
+# Linux
+pomar build . --release --cc=clang
+
+# Windows (compilation croisée, chaîne zig)
+pomar build . --target windows-x64 --release
+```
+
+Sur la machine de développement, le build `--release` avec le compilateur C
+par défaut (gcc) échoue à l'édition de liens ; `--cc=clang` contourne
+proprement.
