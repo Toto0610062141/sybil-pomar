@@ -166,3 +166,51 @@ fixe égale la séparerait, il n'a pas été joué.
   journaux dans `logs/` : distillation, porte, perft, match).
 - Binaires : `~/workspace/sybil-pomar-v3-build/` et release GitHub `v3`.
 - Livrables de ce dossier : ce rapport et `match-v3-corrige.pgn`.
+
+## Addendum (18 déc. 2026, 10h32) — Reconstruction `-j 1`, reproductibilité prouvée
+
+Feu vert de Thomas (10h32) : reconstruire les binaires v3 bureau avec le
+contournement officiel de l'auteur de Pomar (`pomar build -j 1`, issue
+n° 4) et republier la release. **Aucune source modifiée** ; sources et
+binaires v2 intacts.
+
+**Double construction de chaque binaire** (copie vierge des sources
+remise en place entre les deux constructions, mêmes commandes que la
+livraison d'origine plus `-j 1`) :
+
+| Binaire | Construction 1 (sha256) | Construction 2 (sha256) | Verdict |
+|---|---|---|---|
+| `sybil-pomar-v3` (Linux, 200 848 o) | `63d9e324450e80d934549a964edd2ae355cc9f0e1d875e4fc2017300573fc158` | `63d9e324450e80d934549a964edd2ae355cc9f0e1d875e4fc2017300573fc158` | **octets identiques** |
+| `sybil-pomar-v3.exe` (Windows, 418 304 o) | `f0a294a9d2bb4dbbc029129113e5cb2aa3d3bb43cfd77bf6a07160268f87df1d` | `f0a294a9d2bb4dbbc029129113e5cb2aa3d3bb43cfd77bf6a07160268f87df1d` | **octets identiques** |
+
+La reproductibilité est donc **prouvée chez nous avec `-j 1`**
+(Pomar 0.1.1). Anciens binaires remplacés (conservés en local,
+renommés, pour traçabilité) : Linux `2e5a6a2cf2dd…` (203 840 o),
+Windows `dab6ce369a28…` (419 840 o).
+
+**Preuves refaites sur les nouveaux binaires** :
+
+1. Perft complet : **577 249 005 nœuds, « TOUS LES TESTS REUSSIS »**,
+   écart zéro.
+2. Repli strict (aucun `.snn`, profondeur 12, 5 positions) :
+   **strictement identique à la v2 sur 5/5** (score, nœuds, PV,
+   meilleur coup).
+3. Porte de qualité à profondeur fixe 12, mélange 25, `.snn` publié
+   chargé : scores et meilleurs coups **identiques à ceux des anciens
+   binaires sur les 7 positions de contrôle** — en particulier
+   tactique **+283, coup a2a4** et dame de plus **+1 139**.
+4. Identité UCI `id name SYBIL-Pomar v3` vérifiée sur le binaire Linux
+   et sur l'exe sous Wine ; chargement du `.snn` explicite et propre.
+
+**Ce qui ne change pas** : le `.snn` publié est inchangé (sha256
+`bb41567c6450…`), et le match du §5 (2,5/40, −470 Elo estimés) a été
+joué avec les anciens binaires. Le comportement à profondeur fixe des
+nouveaux binaires étant identique sur toutes les positions de contrôle
+et leurs vitesses du même ordre (~140 000 nœuds/s avec réseau), le
+résultat reste celui de la v3 ; dit honnêtement, le match était à
+**temps égal** (200 ms/coup), pas à profondeur fixe — aucun nouveau
+match n'a été joué pour cette republication.
+
+**Release `v3`** : les deux binaires bureau sont remplacés par les
+versions `-j 1` ci-dessus ; l'asset ARM64 (hors périmètre de ce
+chantier) et le `.snn` sont inchangés.
