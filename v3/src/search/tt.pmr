@@ -1,0 +1,146 @@
+// SYBIL-Pomar — table de transposition (portage de sybil_tt.F90, TT_WAYS=2).
+// Entrée = 2 x u64 : (clé XOR données, données).
+// Données : coup (16 bits) | score+32768 (16) | profondeur+1 (8) |
+// borne (2) | âge (5). Mono-fil ici : pas besoin d'accès atomiques.
+
+pub let TT_NONE = 0
+pub let TT_EXACT = 1
+pub let TT_LOWER = 2
+pub let TT_UPPER = 3
+
+#unsafe let mut TT_K: Array[u64] = []
+#unsafe let mut TT_D: Array[u64] = []
+#unsafe let mut tt_mask: u64 = 0
+#unsafe let mut tt_age_v: int = 0
+#unsafe let mut tt_mb_v: int = 0
+
+// L'arene passee ici est dediee a la TT (voir main.pmr) : on la vide
+// avant d'allouer, donc un changement de Hash ne cumule jamais les
+// anciennes tables. Sans cela, un Hash de 1024 Mo ou plus, applique
+// par l'interface au lancement d'une partie, faisait deborder
+// l'arene generale du moteur (1024 Mo) et tuait le processus —
+// Fritz affichait alors « could not load ».
+pub fn tt_resize(tt_arena: *mut mem::Arena, mb: int) {
+    mut tt_arena.free_all()
+    let mut alloc_box = mut tt_arena.allocator()
+    let mut allocator = &mut alloc_box
+    let want = (if mb > 1 then mb else 1) * 1048576 / 16
+    let mut n = 1
+    while (n * 2) <= want {
+        set n = n * 2
+    }
+    let mut keys = Array[u64].with_len(mut allocator, n)
+    let mut data = Array[u64].with_len(mut allocator, n)
+    for i in 0..n {
+        set keys[i] = 0
+        set data[i] = 0
+    }
+    #unsafe set TT_K = keys
+    #unsafe set TT_D = data
+    #unsafe set tt_mask = u64(n - 1)
+    #unsafe set tt_mb_v = mb
+    tt_clear()
+}
+
+pub fn tt_clear() {
+    for i in 0..TT_K.len() {
+        #unsafe set TT_K[i] = 0
+        #unsafe set TT_D[i] = 0
+    }
+    #unsafe set tt_age_v = 0
+}
+
+pub fn tt_new_search() {
+    #unsafe set tt_age_v = (tt_age_v + 1) % 32
+}
+
+pub fn tt_mb() -> int { return tt_mb_v }
+
+// Sonde : retourne true si trouvée ; move/score/depth/bound via pointeurs.
+pub fn tt_probe(key: u64, move_out: *mut int, score_out: *mut int, depth_out: *mut int, bound_out: *mut int) -> bool {
+    if TT_K.len() == 0 {
+        set *move_out = 0
+        set *score_out = 0
+        set *depth_out = -1
+        set *bound_out = TT_NONE
+        return false
+    }
+    let base = key & (tt_mask - 1)
+    let mut d: u64 = 0
+    for e in 0..2 {
+        let i = int(base) + e
+        let dd = TT_D[i]
+        let kk = TT_K[i]
+        if dd != 0 and (kk ^ dd) == key {
+            set d = dd
+            break
+        }
+    }
+    if d != 0 {
+        set *move_out = int(d & 65535)
+        set *score_out = int((d >> 16) & 65535) - 32768
+        set *depth_out = int((d >> 32) & 255) - 1
+        set *bound_out = int((d >> 40) & 3)
+        return true
+    }
+    set *move_out = 0
+    set *score_out = 0
+    set *depth_out = -1
+    set *bound_out = TT_NONE
+    return false
+}
+
+pub fn tt_store(key: u64, move: int, score: int, depth: int, bound: int) {
+    if TT_K.len() == 0 { return }
+    let base = key & (tt_mask - 1)
+    let mut same = false
+    let mut slot = int(base)
+    let mut dd = [2]u64(fill = 0)
+    let mut kk = [2]u64(fill = 0)
+    for e in 0..2 {
+        set dd[e] = TT_D[int(base) + e]
+        set kk[e] = TT_K[int(base) + e]
+        if dd[e] != 0 and (kk[e] ^ dd[e]) == key {
+            set same = true
+            set slot = int(base) + e
+            break
+        }
+    }
+    if not same {
+        let mut val = [2]int(fill = 0)
+        for e in 0..2 {
+            if dd[e] == 0 {
+                set val[e] = -1000
+            } else {
+                set val[e] = int((dd[e] >> 32) & 255) - 1
+                if int((dd[e] >> 42) & 31) != tt_age_v { set val[e] = val[e] - 100 }
+            }
+        }
+        let mut worst = 0
+        if val[1] < val[0] { set worst = 1 }
+        set slot = int(base) + worst
+    }
+    let d = TT_D[slot]
+    let old_depth = int((d >> 32) & 255) - 1
+    let old_age = int((d >> 42) & 31)
+    if same and (old_age == tt_age_v) and (depth < (old_depth - 2)) and (bound != TT_EXACT) { return }
+    let mut mv = move
+    if mv == 0 and same { set mv = int(d & 65535) }
+    let mut dc = depth
+    if dc < -1 { set dc = -1 }
+    if dc > 250 { set dc = 250 }
+    let nd = u64(mv) | (u64((score + 32768) & 65535) << 16) | (u64(dc + 1) << 32) | (u64(bound) << 40) | (u64(tt_age_v) << 42)
+    #unsafe set TT_D[slot] = nd
+    #unsafe set TT_K[slot] = key ^ nd
+}
+
+// Remplissage pour 1000 (échantillon des 1000 premières entrées)
+pub fn tt_hashfull() -> int {
+    let mut n = 0
+    let mut lim = TT_D.len()
+    if lim > 1000 { set lim = 1000 }
+    for i in 0..lim {
+        if TT_D[i] != 0 and int((TT_D[i] >> 42) & 31) == tt_age_v { set n += 1 }
+    }
+    return n
+}

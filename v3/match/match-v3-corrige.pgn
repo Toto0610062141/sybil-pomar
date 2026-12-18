@@ -1,0 +1,400 @@
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nc3 Bc5 6. d3 Qe7 7. Be3 Bxe3 8. fxe3 Nf6 9. Rf1 O-O 10. a4 Bd7 11. h3 h6 12. b3 Rfe8 13. a5 Rad8 14. Nd2 Qb4 15. Ne2 Qc5 16. Nc4 Nxe4 17. dxe4 Bxh3 18. gxh3 Rxd1+ 19. Rxd1 Qe7 20. Rf2 g6 21. Ng1 f6 22. Nf3 Qe6 23. Rg2 Qxh3 24. Kf2 Kh7 25. Rg3 Qe6 26. Ke1 g5 27. Kf2 c5 28. c3 Qc6 29. Rd5 Qb5 30. Nfd2 h5 31. b4 h4 32. Rf3 Kg7 33. Rxc5 Qd7 34. Rf5 c6 35. Nf3 Qd3 36. Nxg5 Qxc3 37. Nxe5 Qd2+ 38. Kf3 Qe1 39. Nc4 Qf1+ 40. Kg4 Qg2+ 41. Kxh4 Rh8+ 42. Nh7 Rxh7+ 43. Rh5 Rxh5+ 44. Rxh5 Qh2+ 45. Kg4 Qe2+ 46. Kh4 Qxc4 47. Kg3 Qxe4 48. Rh4 Qxe3+ 49. Kg2 f5 50. Rh3 Qd2+ 51. Kf1 Qxb4 52. Re3 Kf6 53. Re8 Qxa5 54. Rb8 Qb5+ 55. Kg1 Qb4 56. Rc8 a5 57. Kf2 a4 58. Kg3 a3 59. Ra8 a2 60. Kf3 a1=Q 61. Rxa1 Qc3+ 62. Kf2 Qxa1 63. Ke2 Qa2+ 64. Kd3 f4 65. Kc3 f3 66. Kd3 f2 67. Kd4 Qa3 68. Kc4 f1=Q+ 69. Kd4 Qfd3# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 bxc6 5. Nc3 d6 6. d4 exd4 7. Qxd4 c5 8. Qd3 Be6 9. O-O h6 10. h3 Ne7 11. Nd5 Ng6 12. Qc3 a5 13. a3 c6 14. Nf4 a4 15. Nxe6 fxe6 16. Be3 Qf6 17. Qxf6 gxf6 18. Rfe1 h5 19. Rad1 Rb8 20. Rb1 Bh6 21. Bxh6 Rxh6 22. b3 axb3 23. Rxb3 Rxb3 24. cxb3 Nf4 25. h4 Rg6 26. g3 Ke7 27. Kf1 Nd3 28. Re3 Nb2 29. Rc3 e5 30. Rc2 Nd3 31. Ke2 c4 32. Rxc4 d5 33. Rxc6 dxe4 34. Nd2 Kd7 35. Ra6 Nc5 36. Ra7+ Kd6 37. b4 Ne6 38. Nxe4+ Kd5 39. Kd3 f5 40. Ra5+ Kc6 41. Nc3 e4+ 42. Ke3 Rf6 43. b5+ Kb7 44. Ra6 Rg6 45. Nd5 Nf8 46. Rxg6 Nxg6 47. Kd4 Nf8 48. a4 Ne6+ 49. Ke5 Nc5 50. a5 Nd3+ 51. Kxf5 Nxf2 52. a6+ Ka7 53. Kf4 Nd3+ 54. Kxe4 Nc5+ 55. Kd4 Nxa6 56. bxa6 Kxa6 57. Nf4 Kb6 58. Nxh5 Kc7 59. g4 Kd7 60. g5 Ke7 61. g6 Kf8 62. g7+ Kf7 63. Ke5 Ke7 64. Nf6 Kd8 65. Kd6 Kc8 66. Kc6 Kb8 67. Kb6 Ka8 68. g8=Q# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. c3 dxc3 5. Nxc3 Bc5 6. Bc4 Nf6 7. O-O d6 8. Bg5 h6 9. Bxf6 Qxf6 10. Nd5 Qd8 11. b4 Bb6 12. a4 Bg4 13. a5 Bd4 14. a6 Bxf3 15. gxf3 Bxa1 16. axb7 Rb8 17. Bb5 O-O 18. Bxc6 Qg5+ 19. Kh1 Be5 20. f4 Bxf4 21. Qd3 g6 22. Qd4 Qh4 23. Nxf4 Qxf4 24. Qe3 Qxe3 25. fxe3 Kg7 26. Kg2 a6 27. Kg3 f5 28. Rc1 fxe4 29. Bxe4 c6 30. Bxc6 Rf7 31. Rd1 Rbxb7 32. Bxb7 Rxb7 33. Rxd6 Rxb4 34. Rxa6 Rb2 35. h3 Re2 36. Kf4 Rh2 37. Ra7+ Kf6 38. Ra6+ Kf7 39. Ra7+ Kf6 40. Ra6+ Kf7 41. Ra7+ 1/2-1/2
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. c3 d5 5. exd5 Qxd5 6. cxd4 Bb4+ 7. Nc3 Nf6 8. Bd3 Nxd4 9. Nxd4 Qxg2 10. Qf3 Qxf3 11. Nxf3 Bg4 12. Ne5 O-O-O 13. O-O Be6 14. Bc2 Rhe8 15. Be3 Bxc3 16. bxc3 Nd5 17. Bxh7 Nxc3 18. Rfe1 a6 19. Bc2 Bxa2 20. Bf5+ Be6 21. Bxe6+ Rxe6 22. Nxf7 Rd5 23. Rac1 Rd3 24. Ng5 Re5 25. Nh3 Nd5 26. Nf4 Rc3 27. Nxd5 Rxc1 28. Nb6+ cxb6 29. Rxc1+ Kd7 30. Bxb6 Rb5 31. Bd4 a5 32. Ra1 Rg5+ 33. Kh1 Rg4 34. f4 Rxf4 35. Be5 Rf5 36. Bxg7 Kc6 37. Ra2 b6 38. h4 Rf7 39. Ba1 Rh7 40. Bf6 Ra7 41. Kg1 a4 42. h5 Rh7 43. Rxa4 Rxh5 44. Rg4 Rc5 45. Rg6 Kd5 46. Rg8 Rc2 47. Rd8+ Kc4 48. Rc8+ Kd3 49. Rb8 Rc6 50. Be5 Rc5 51. Bd6 Rc6 52. Be5 Rc5 53. Bb2 Rb5 54. Bf6 Rb4 55. Kg2 b5 56. Rd8+ Ke2 57. Re8+ Kd3 58. Rd8+ Kc4 59. Rc8+ Kd3 1/2-1/2
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. c3 Nf6 5. Bd3 dxc3 6. Nxc3 e5 7. Be3 Nc6 8. O-O Be7 9. Rc1 O-O 10. Bc2 Be6 11. Nd5 Bxd5 12. exd5 Nb4 13. Bb3 Ng4 14. a3 Nxe3 15. fxe3 Na6 16. Bc2 Qb6 17. Qe2 g6 18. b4 Rac8 19. Bb3 Nc5 20. Bc2 Nd7 21. Qd2 Nf6 22. Kh1 Rc4 23. h3 Rfc8 24. Bb3 Ne4 25. Rxc4 Rxc4 26. Qd3 Ng3+ 27. Kg1 Rc3 28. Qxc3 Ne2+ 29. Kh1 Nxc3 30. Re1 Qb5 31. h4 Qd3 32. h5 Ne4 33. Ba4 b5 34. Bxb5 Qxb5 35. Rc1 Ng3+ 36. Kh2 Nf1+ 37. Kg1 Nxe3 38. Rc8+ Kg7 39. Kf2 Nxd5 40. Ke1 Nf4 41. Kd1 Qe2+ 42. Kc1 Nd3+ 43. Kb1 Qb2# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. c3 dxc3 5. Nxc3 Nc6 6. Bc4 Bg4 7. Bxf7+ Kxf7 8. Ng5+ Ke8 9. Qxg4 Nd4 10. O-O Nf6 11. Qd1 e5 12. Be3 h6 13. Bxd4 hxg5 14. Be3 Rc8 15. Bxg5 Be7 16. Qa4+ Qd7 17. Qxa7 Rh5 18. Bxf6 Bxf6 19. Nd5 Qb5 20. Qa3 Rc2 21. Rac1 Qc6 22. Qa8+ Kf7 23. Nb4 Rxc1 24. Nxc6 Rxf1+ 25. Kxf1 bxc6 26. Qxc6 Rxh2 27. Qxd6 Rh1+ 28. Ke2 Rc1 29. Qd2 Rg1 30. a4 Rxg2 31. a5 Ke7 32. a6 Bh4 33. Qb4+ Kd8 34. a7 Rxf2+ 35. Kd3 Kc7 36. a8=Q Rd2+ 37. Kxd2 Bg5+ 38. Ke2 Kd7 39. Qd5+ Ke8 40. Qb8+ Ke7 41. Qbd8# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d3 d6 5. Nf3 Nc6 6. c4 Nc7 7. a4 dxe5 8. a5 Bf5 9. Nc3 Ne6 10. a6 b6 11. g3 h6 12. h4 Qd7 13. Nd5 Rd8 14. Bd2 Ned4 15. Nxd4 Nxd4 16. Ne3 e4 17. Bg2 exd3 18. Nxf5 Qxf5 19. O-O e6 20. Qa4+ Rd7 21. Be3 Nf3+ 22. Bxf3 Qxf3 23. Rfd1 Ke7 24. Qb3 Qe4 25. Ra3 g5 26. Rxd3 Qxd3 27. Qxd3 Rxd3 28. Rxd3 gxh4 29. Bf4 Bg7 30. Bd6+ Kf6 31. gxh4 Kg6 32. Bg3 Bxb2 33. h5+ Kxh5 34. Rd7 Ra8 35. Rxf7 Kg4 36. Re7 Kf5 37. Rh7 Ke4 38. Rxh6 Kd3 39. Rxe6 Kxc4 40. Re3 Bd4 41. Re7 b5 42. Rc7 b4 43. Bf4 b3 44. Bc1 Rf8 45. Rd7 Rf6 46. Re7 Rxa6 47. Re1 Ra2 48. Kg2 Rxf2+ 49. Kg3 a5 50. Be3 Bxe3 51. Rxe3 Rc2 52. Re4+ Kd3 53. Re7 b2 54. Rd7+ Kc3 55. Rb7 a4 56. Rb8 a3 57. Ra8 b1=Q 58. Rxa3+ Kb2 59. Ra7 Qe1+ 60. Kh3 Qf1+ 61. Kh4 Rh2+ 62. Kg3 Rg2+ 63. Kh3 Qh1# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. Nf3 Nc6 5. Bc4 Nb6 6. Bb5 d5 7. d4 cxd4 8. cxd4 Bf5 9. O-O e6 10. Nc3 Be7 11. a4 a5 12. h3 O-O 13. Bf4 Rc8 14. Rc1 Qc7 15. Bd3 Bg6 16. Nb5 Qd7 17. b3 Nb4 18. Bxg6 hxg6 19. Qe2 Rxc1 20. Rxc1 Rc8 21. Rxc8+ Nxc8 22. g3 b6 23. Kg2 Na7 24. Nc3 Qc7 25. Qd2 Qc6 26. Bg5 Bxg5 27. Nxg5 Qd7 28. Qf4 Qc7 29. Qh4 Qd7 30. Qh7+ Kf8 31. Qh8+ Ke7 32. Qxg7 Qe8 33. Qf6+ Kf8 34. Qh8+ Ke7 35. Qg7 Nd3 36. Nxd5+ exd5 37. Qf6+ Kd7 38. Qxb6 Qa8 39. Qd6+ Kc8 40. Qf8+ Kb7 41. Qxf7+ Kb8 42. Qxg6 Nb4 43. Qd6+ Kb7 44. Ne6 Qb8 45. Qe7+ Kb6 46. Qc5+ Kb7 47. Qxa5 Nac6 48. Qb5+ Ka8 49. Qxb8+ Kxb8 50. h4 Na5 51. h5 Nxb3 52. h6 Kb7 53. h7 Nc2 54. h8=Q Nb4 55. Qe8 Na6 56. Qd7+ Kb8 57. Qb5+ Ka7 58. Qxb3 Nc7 59. Nc5 Nb5 60. Qxb5 Ka8 61. Qb7# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. e5 Ne4 5. Nxe4 dxe4 6. Be3 c5 7. dxc5 Qc7 8. Qd4 Nd7 9. Qxe4 Bxc5 10. O-O-O Bxe3+ 11. Qxe3 Qxe5 12. Qa3 Qc5 13. h4 Qxa3 14. bxa3 O-O 15. h5 Nf6 16. h6 g6 17. Rh4 Bd7 18. Nf3 Bc6 19. Ne5 Bd5 20. f3 Rac8 21. Ra4 a6 22. Rf4 Nh5 23. Rfd4 Ng3 24. Nd7 Nf5 25. Nxf8 Nxd4 26. Rxd4 Kxf8 27. Kb1 Ke7 28. Bd3 Kd6 29. a4 e5 30. Rb4 f5 31. a5 Rc5 32. Rb6+ Bc6 33. Rb4 Rxa5 34. Kb2 Rc5 35. Be2 e4 36. Rb6 Re5 37. Kb1 e3 38. g3 g5 39. f4 gxf4 40. gxf4 Re6 41. Rb3 b5 42. a3 Bd5 43. Rd3 Kc5 44. Kc1 Bc4 45. Rd7 Bxe2 46. Rxh7 Bf3 47. Rc7+ Kd6 48. Rg7 e2 49. Rg1 e1=Q+ 50. Rxe1 Rxe1+ 51. Kd2 Rh1 52. Kc3 Kc5 53. Kb2 Rxh6 54. Kc3 Rh2 55. Kb2 Kc4 56. a4 bxa4 57. Ka2 Kc3 58. Ka3 Rxc2 59. Kxa4 Ra2# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. e5 Ne4 5. Nxe4 dxe4 6. Be3 Nc6 7. c3 a5 8. Qc2 a4 9. Qxe4 Bd7 10. Nf3 f5 11. exf6 gxf6 12. Qg4 Qe7 13. O-O-O a3 14. b4 O-O-O 15. b5 Na7 16. d5 Nxb5 17. Qa4 Kb8 18. Bxb5 Bxb5 19. Qa7+ Kc8 20. dxe6 Rxd1+ 21. Rxd1 c6 22. Qa8+ Kc7 23. Bf4+ Kb6 24. Rd7 Ba6 25. Rxe7 Bxe7 26. Qxh8 Bb5 27. Qxh7 Bc5 28. Qc7+ Ka6 29. e7 Bxe7 30. Qxe7 Bd3 31. Qxa3+ Kb6 32. Be3+ Kc7 33. Qe7+ Kc8 34. Qe8+ Kc7 35. Bf4+ Kb6 36. Qd8+ Ka6 37. Qxd3+ Ka7 38. h4 b5 39. Qd7+ Ka6 40. Nd4 f5 41. Qxc6+ Ka5 42. Qxb5# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Bd3 Nxe4 6. Bxe4 g6 7. Nf3 Nd7 8. O-O Bg7 9. c3 Nf6 10. Bc2 O-O 11. a4 Be6 12. Bf4 Nh5 13. Be3 Qc7 14. Re1 Rad8 15. Qe2 Nf6 16. a5 Ng4 17. Bd2 Nh6 18. a6 b5 19. Ng5 Bf5 20. Bb3 e5 21. d5 Ng4 22. h3 Nf6 23. g4 Bc8 24. c4 bxc4 25. Qxc4 Nxd5 26. Ba5 Nb6 27. Rec1 Nxc4 28. Bxc7 Rd7 29. Ba5 Nxa5 30. Rxa5 Bh6 31. Rxe5 Bxa6 32. Rxc6 Bb7 33. Rc3 Bg7 34. Nxf7 Rfxf7 35. Re8+ Bf8 36. Re5 Kg7 37. Bxf7 Rd1+ 38. Kh2 Bd6 39. f4 Kxf7 40. Kg3 Bd5 41. Rce3 Bxe5 42. Rxe5 Rd2 43. Kh4 h6 44. g5 hxg5+ 45. fxg5 Rd3 46. Kg4 Be6+ 47. Kf4 Bxh3 48. Ra5 Rd7 49. Ke5 Re7+ 50. Kd5 Bg2+ 51. Kd6 Re6+ 52. Kc7 a6 53. b3 Rc6+ 54. Kd7 Rb6 55. Ra2 Bb7 56. Re2 Bd5 57. Re7+ Kf8 58. Re8+ Kf7 59. Re7+ Kg8 60. b4 Rxb4 61. Kd6 Rb5 62. Rc7 a5 63. Ra7 Bf7 64. Ra8+ Kg7 65. Ra7 Rxg5 66. Kc6 Kf6 67. Kb6 Bc4 68. Rc7 Rb5+ 69. Kc6 a4 70. Ra7 Rg5 71. Kd6 Bb3 72. Kc6 Rg2 73. Kd7 Rd2+ 74. Ke8 a3 75. Ra8 Be6 76. Kf8 Rh2 77. Rxa3 Rh8# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 e5 5. dxe5 Qa5+ 6. c3 Qxe5 7. Qe2 Bf5 8. Ng3 Qxe2+ 9. Bxe2 Bc2 10. Nf3 h5 11. Nd4 Bg6 12. O-O h4 13. Ngf5 Bxf5 14. Nxf5 g6 15. Re1 Kd8 16. Bg5+ Kc7 17. Nxh4 Bh6 18. Nf3 Nd7 19. Bc4 f6 20. Bh4 Bf4 21. Rad1 Rd8 22. Nd4 Rxh4 23. g3 Bxg3 24. hxg3 Rxd4 25. Rxd4 Nh6 26. Rh4 Nf5 27. Rh7 Nd6 28. Be6 a5 29. a4 b6 30. Kg2 c5 31. c4 Kc6 32. Bd5+ Kc7 33. Re6 Rf8 34. Ree7 Rd8 35. Be6 g5 36. Rxd7+ Rxd7 37. Rxd7+ Kc6 38. Ra7 Ne8 39. Bd7+ Kd6 40. Bxe8 Ke5 41. Ra6 Kd4 42. Bf7 Kd3 43. Rxb6 g4 44. Rb5 Kc2 45. Bg6+ Kc1 46. Bf5 Kd1 47. Rxa5 Kc1 48. Rb5 Kd2 49. a5 Ke1 50. a6 Kd2 51. a7 Ke1 52. a8=Q Kd2 53. Qa5+ Kd1 54. Qc3 Ke2 55. Bxg4# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Nf3 Bg7 5. Bd3 Nc6 6. O-O Bg4 7. Be2 e5 8. d5 Bxf3 9. Bxf3 Nd4 10. Be3 Nxf3+ 11. Qxf3 O-O 12. a4 c5 13. a5 a6 14. Qh3 Qc7 15. g4 Qd7 16. f3 h5 17. Bg5 hxg4 18. Qh4 Nh7 19. fxg4 Nxg5 20. Qxg5 Qc7 21. Qe3 c4 22. Qh3 Rae8 23. b3 Qc5+ 24. Kh1 cxb3 25. cxb3 Rc8 26. Rf3 Qb4 27. g5 Rxc3 28. Rxc3 Qxe4+ 29. Qg2 Qxg2+ 30. Kxg2 e4 31. Rcc1 Bxa1 32. Rxa1 Re8 33. Kf2 Re5 34. h4 Rxd5 35. Ke3 Rd3+ 36. Kxe4 Rxb3 37. Kd5 Rd3+ 38. Kc4 Rh3 39. Kd5 Rxh4 40. Kxd6 Rc4 41. Re1 Rc6+ 42. Kd5 Rc2 43. Re8+ Kg7 44. Kd6 Rd2+ 45. Kc7 Rd5 46. Kxb7 Rxa5 47. Re2 Rxg5 48. Kxa6 f5 49. Kb6 f4 50. Re7+ Kf6 51. Re8 Rf5 52. Re2 f3 53. Rf2 g5 54. Kc6 g4 55. Rd2 f2 56. Rd6+ Ke5 57. Kd7 f1=Q 58. Rg6 Qb5+ 59. Rc6 Qb7+ 60. Ke8 Qxc6+ 61. Kd8 Rf8+ 62. Ke7 Qe8# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be2 c5 5. dxc5 Nc6 6. cxd6 exd6 7. Nf3 h6 8. O-O Be6 9. Nd4 Qe7 10. Nxe6 fxe6 11. Qd3 Rc8 12. Qg3 Qf7 13. Be3 a6 14. f4 b5 15. e5 b4 16. exf6 bxc3 17. bxc3 Qxf6 18. Bxa6 Rb8 19. Rab1 Bg7 20. Rxb8+ Nxb8 21. Bd3 O-O 22. Bd4 Qf7 23. Bxg6 Qe7 24. Re1 Bxd4+ 25. cxd4 Qf6 26. c3 Kh8 27. Qg4 e5 28. dxe5 dxe5 29. Rxe5 Qxf4 30. Qxf4 Rxf4 31. Bd3 Nd7 32. Rd5 Rf7 33. a4 Nb6 34. Rd8+ Kg7 35. a5 Nd7 36. a6 Nc5 37. Rd5 Ne6 38. Rb5 Nd8 39. Rb6 Rd7 40. Be4 h5 41. c4 h4 42. c5 Rd1+ 43. Kf2 Ra1 44. c6 Nxc6 45. Rxc6 Kf8 46. Rb6 Ra3 47. Rb8+ Ke7 48. Rb7+ Kd6 49. a7 Ra2+ 50. Kf3 Ke5 51. Rb5+ Kd4 52. a8=R Rxa8 53. Bxa8 Kc4 54. Rh5 h3 55. Rxh3 Kc5 56. Rh6 Kd4 57. h4 Ke5 58. Be4 Kd4 59. Rc6 Ke5 60. h5 Kd4 61. h6 Ke5 62. h7 Kd4 63. h8=Q# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 g6 2. d4 Bg7 3. Nc3 d6 4. Nf3 Nf6 5. h3 O-O 6. Be3 Nc6 7. d5 Ne5 8. Nxe5 dxe5 9. Qf3 c6 10. dxc6 bxc6 11. Bc4 Rb8 12. Rd1 Qa5 13. Bb3 Ba6 14. h4 h6 15. Bxa7 Rbd8 16. Rxd8 Rxd8 17. Qe3 Nd7 18. h5 g5 19. Rh3 c5 20. Ba4 Nb6 21. Bb3 e6 22. Bxb6 Qxb6 23. Na4 Qd6 24. c3 Bf8 25. Rg3 Be7 26. Rf3 Bc4 27. Bc2 Bxa2 28. b3 c4 29. b4 Bb3 30. Qe2 Qc6 31. Nb2 Qa8 32. Bxb3 cxb3 33. Rd3 Rxd3 34. Nxd3 Qa1+ 35. Kd2 g4 36. Qd1 Bg5+ 37. Ke2 Qxc3 38. b5 Qc4 39. b6 Qxe4+ 40. Kf1 Qd5 41. Nb2 Qb5+ 42. Qe2 Qxb6 43. Qxe5 Qa6+ 44. Kg1 Qa1+ 45. Kh2 Bc1 46. Qb8+ Kh7 47. Nd3 b2 48. Nxb2 Bxb2 49. g3 Kg7 50. Kg2 Be5 51. Qd8 Qb1 52. Qd7 Qe4+ 53. Kg1 Bd4 54. Kh2 Qe5 55. Qa4 Qxh5+ 56. Kg1 Qc5 57. Kg2 h5 58. Qa2 Qc6+ 59. Kg1 Qf3 60. Qd2 Qxg3+ 61. Kf1 Qe5 62. Qc2 Qf4 63. Ke1 h4 64. Kf1 g3 65. Qe2 Qc1+ 66. Kg2 gxf2 67. Qxf2 Bxf2 68. Kxf2 h3 69. Ke2 h2 70. Kf3 h1=Q+ 71. Kg4 f5+ 72. Kg3 Qe3# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1/2-1/2"]
+
+1. e4 g6 2. d4 Bg7 3. Nc3 d6 4. Nf3 Nf6 5. Be2 O-O 6. O-O c6 7. Bf4 b5 8. a3 Re8 9. e5 Nh5 10. Be3 a5 11. h3 dxe5 12. Nxe5 f6 13. Nd3 a4 14. Bf3 e5 15. dxe5 fxe5 16. Nb4 Qxd1 17. Raxd1 Nf6 18. Nxc6 e4 19. Nxe4 Nxe4 20. Bxe4 Rxe4 21. Rd8+ Kf7 22. Rxc8 Rc4 23. Nd8+ Kg8 24. Rxc4 bxc4 25. c3 Nd7 26. Ne6 Rb8 27. Rd1 Nf6 28. Rd4 Rxb2 29. Nxg7 Kxg7 30. Rxc4 Nd5 31. Bd4+ Kf7 32. Rxa4 Rc2 33. Ra7+ Ke6 34. Kh2 Ne7 35. a4 Nc6 36. Rxh7 Nxd4 37. cxd4 Rxf2 38. Rg7 Kf6 39. Ra7 Rd2 40. a5 Rxd4 41. a6 Ra4 42. Ra8 Ra3 43. a7 Kg7 44. h4 Ra2 45. Kh3 Ra4 46. Kg3 Kh7 47. Kf3 Kg7 48. g4 Ra1 49. Ke4 Ra5 50. Kd3 Ra4 51. h5 gxh5 52. gxh5 Ra1 53. Kc4 Ra2 54. Kd5 Kh7 55. Kc5 Rc2+ 56. Kb6 Rb2+ 57. Ka6 Ra2+ 58. Kb5 Rb2+ 59. Ka4 Ra2+ 60. Kb4 Ra1 61. Kc4 Ra4+ 62. Kb5 Ra2 63. Kb6 Rb2+ 64. Kc7 Rc2+ 65. Kd6 Rd2+ 66. Kc6 Rc2+ 67. Kb5 Rb2+ 68. Ka5 Ra2+ 69. Kb4 Ra6 70. Kc5 Ra2 1/2-1/2
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Nf3 Bb4 5. cxd5 exd5 6. e3 O-O 7. Bd3 c5 8. O-O c4 9. Bc2 Nc6 10. Bd2 Re8 11. h3 h6 12. Re1 Ne4 13. Nxe4 dxe4 14. Bxb4 Nxb4 15. Ne5 Nd3 16. Qh5 Qf6 17. Bxd3 cxd3 18. Red1 Qf5 19. Qxf5 Bxf5 20. b3 Rac8 21. Nc4 Red8 22. Na5 b6 23. Nc4 b5 24. Nd2 Rc2 25. a4 b4 26. Rac1 Be6 27. Rxc2 dxc2 28. Rc1 Rc8 29. Kh2 a5 30. h4 g5 31. Nxe4 Bxb3 32. Nc5 Bxa4 33. Nxa4 b3 34. hxg5 hxg5 35. g4 Rc4 36. Nb2 Rb4 37. Nd3 Rb8 38. Nb2 f6 39. Kh1 Rb4 40. Nd3 a4 41. Nxb4 b2 42. Rxc2 b1=Q+ 43. Kh2 Qxb4 44. Kg2 a3 45. Rc8+ Kf7 46. Rc7+ Qe7 47. Rc5 a2 48. Ra5 Qe4+ 49. f3 Qc2+ 50. Kh3 Qf2 51. Ra7+ Kg6 52. Ra3 Qxf3+ 53. Kh2 Qf2+ 54. Kh3 Qf1+ 55. Kh2 a1=Q 56. Rxa1 Qxa1 57. Kg3 Qe1+ 58. Kf3 Qd1+ 59. Kf2 Qxg4 60. Ke1 Qf3 61. Kd2 g4 62. Kd3 g3 63. Kc4 g2 64. Kc5 g1=Q 65. Kd6 Qgxe3 66. Kc5 Qb7 67. Kc4 Qb6 68. d5 Qbc5# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1/2-1/2"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Nf3 Bd6 6. Bg5 c6 7. e3 b5 8. Bd3 O-O 9. a3 a5 10. O-O Bg4 11. e4 dxe4 12. Nxe4 Be7 13. h3 Nxe4 14. Bxe7 Bxf3 15. Qxf3 Qxe7 16. Bxe4 Qd6 17. Rfd1 f5 18. Bd3 Nd7 19. Rac1 Rac8 20. Bxf5 g6 21. Qb3+ Kg7 22. Qe6 Qxe6 23. Bxe6 Rfd8 24. Kh2 a4 25. d5 c5 26. Rc3 c4 27. Rf3 Kh8 28. Re3 Rb8 29. d6 Nf6 30. g4 Nd7 31. Bxd7 Rxd7 32. Re7 Rbd8 33. Re6 Kg8 34. f4 Kf7 35. f5 gxf5 36. gxf5 Rc8 37. Re5 c3 38. bxc3 Rxc3 39. Rxb5 Rxa3 40. Ra5 Ra2+ 41. Kg3 a3 42. Rd3 Kf6 43. Kf4 Rf2+ 44. Ke3 Rh2 45. Raxa3 Kxf5 46. Ra5+ Ke6 47. Rh5 Rc2 48. Rh6+ Ke5 49. h4 Rh2 50. Rh5+ Ke6 51. Kf3 Rb2 52. Rh6+ Ke5 53. h5 Rf7+ 54. Kg3 Rg7+ 55. Kh3 Rb6 56. Rd2 Rb1 57. Re2+ Kd5 58. Rd2+ Ke5 59. Kh2 Rd7 60. Re2+ Kd5 61. Re7 Rxd6 62. Rxd6+ Kxd6 63. Rxh7 Rb2+ 64. Kg3 Rb3+ 65. Kf4 Rb4+ 66. Kg5 Ke6 67. Ra7 Rb5+ 68. Kg6 Rb1 69. Ra6+ Ke7 70. Ra7+ Ke6 71. h6 Rg1+ 72. Kh7 Kf6 73. Kh8 Rc1 74. Rg7 Rc2 75. Kh7 Rh2 76. Rg6+ Kf7 77. Rg1 Rf2 78. Ra1 Rc2 79. Rf1+ Ke7 80. Kh8 Rh2 81. h7 Rg2 82. Rf5 Ke6 83. Rf8 Rc2 84. Rf1 Rg2 85. Rf8 Rd2 86. Rf3 Rg2 1/2-1/2
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 Bf5 5. Nc3 e6 6. Bd3 dxc4 7. Bxf5 exf5 8. O-O Bd6 9. b3 cxb3 10. Qxb3 b5 11. Ba3 O-O 12. Bxd6 Qxd6 13. Qc2 g6 14. Rac1 Nbd7 15. Nb1 Rac8 16. a4 b4 17. a5 Qd5 18. a6 c5 19. Qb2 Qe6 20. dxc5 Nxc5 21. Rxc5 Rxc5 22. Qxb4 Rfc8 23. Qa3 Qb6 24. Nbd2 Ra5 25. Qe7 Re8 26. Qb7 Rxa6 27. Qxb6 axb6 28. Nd4 Rc8 29. Rd1 Ra2 30. g3 b5 31. N2f3 Ne4 32. Nxb5 Rxf2 33. Nfd4 Ra8 34. Rf1 Rb2 35. Rc1 Raa2 36. Nf3 Rxb5 37. Re1 Rbb2 38. Rf1 Rg2+ 39. Kh1 Ng5 40. g4 fxg4 41. Ra1 Nxf3 42. Rxa2 Rg1# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. e3 e6 5. Nc3 Bb4 6. Bd3 dxc4 7. Bxc4 O-O 8. a3 Bxc3+ 9. bxc3 Ne4 10. Bd3 f5 11. Qc2 Nd7 12. Bxe4 fxe4 13. Qxe4 e5 14. Qc2 e4 15. Qxe4 Nb6 16. Ne5 Bf5 17. Qf3 Nd7 18. Nxd7 Qxd7 19. Qe2 b5 20. a4 a5 21. Ba3 Rf6 22. Bc5 Be6 23. e4 Bc4 24. Qd2 bxa4 25. Rxa4 Bb5 26. Ra1 a4 27. e5 Rg6 28. Qa2+ Qf7 29. Qxf7+ Kxf7 30. g3 Ke6 31. Kd2 Kf5 32. Rhc1 Bc4 33. Rcb1 Rh6 34. h4 Bb5 35. Rb4 a3 36. c4 a2 37. cxb5 cxb5 38. Rxb5 Ke4 39. Rb2 Rha6 40. e6 Rxe6 41. Rbxa2 Rxa2+ 42. Rxa2 Rf6 43. Kc3 Kd5 44. Ra7 Rxf2 45. Rd7+ Ke4 46. Rxg7 h6 47. Re7+ Kd5 48. Rd7+ Ke4 49. d5 Rg2 50. d6 Rxg3+ 51. Kc4 Kf5 52. Rf7+ Kg6 53. Re7 Rg2 54. d7 Rd2 55. Bd4 Kh5 56. d8=Q Rh2 57. Qd5+ Kxh4 58. Qe4+ Kh3 59. Qf3+ Kh4 60. Bf6# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Bd3 Nc6 7. O-O e5 8. dxe5 dxe5 9. h3 Re8 10. Bc2 Nd4 11. Be3 Nh5 12. c5 Be6 13. Bb3 Nf4 14. Nxd4 Nxh3+ 15. gxh3 exd4 16. Qe2 dxc3 17. bxc3 Qh4 18. Bd4 Bxd4 19. cxd4 Bxh3 20. Qf3 Rxe4 21. Bxf7+ Kh8 22. Qg3 Rg4 23. Kh2 Rxg3 24. fxg3 Qh5 25. Rf2 Bf5+ 26. Kg1 Be4 27. Rf4 Qh1+ 28. Kf2 Qxa1 29. Rxe4 Rf8 30. Re8 Qxd4+ 31. Kf1 Qc4+ 32. Kg2 Qxf7 33. Rxf8+ Qxf8 34. c6 bxc6 35. a4 a5 36. g4 Qf4 37. Kh3 Qf3+ 38. Kh4 Qe3 39. g5 Qf4+ 40. Kh3 Qxa4 41. Kh2 Qf4+ 42. Kg2 a4 43. Kg1 a3 44. Kg2 a2 45. Kh3 a1=Q 46. Kg2 Qaf1# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 c5 5. dxc5 Nc6 6. Nf3 O-O 7. h3 d6 8. cxd6 exd6 9. Bd3 Nb4 10. O-O Re8 11. Bb1 Be6 12. a3 Na6 13. b3 Nc5 14. Nd4 Nh5 15. Bc2 Qf6 16. Be3 Rad8 17. Qd2 h6 18. Rad1 Kh7 19. g4 Kg8 20. Nxe6 Qxe6 21. Bxh6 Bxc3 22. Qxc3 Nf6 23. b4 Ncxe4 24. Bxe4 Rc8 25. Bd5 Qe5 26. Qxe5 dxe5 27. Bxb7 Rxc4 28. Rd6 Re7 29. Ba6 Ne8 30. Rxg6+ fxg6 31. Bxc4+ Kh7 32. Be3 Nd6 33. Bc5 Rc7 34. Bd3 Nb7 35. Bxa7 Nd8 36. Be3 Ne6 37. b5 Rc3 38. Be4 Rxa3 39. b6 Rb3 40. Bd5 Rxb6 41. Bxb6 Nf4 42. Bc4 Nxh3+ 43. Kh2 Nf4 44. Re1 Kg7 45. Bc7 g5 46. Bxe5+ Kh7 47. Kg3 Kg6 48. Rd1 Ne2+ 49. Bxe2 Kf7 50. Bc4+ Ke7 51. Rd6 Ke8 52. Bf6 Kf8 53. Rd8# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. e3 c5 5. Bd3 Bd6 6. dxc5 Bxc5 7. cxd5 exd5 8. O-O O-O 9. a3 Nc6 10. b4 Bd6 11. Bb2 a6 12. Nbd2 Re8 13. h3 Ne4 14. Qb3 h6 15. Rad1 Nxd2 16. Rxd2 Be6 17. Qc3 f6 18. Nd4 Nxd4 19. Qxd4 Be5 20. Qh4 Rc8 21. Bxe5 fxe5 22. Qg3 Qf6 23. Bg6 Rf8 24. Rfd1 e4 25. Bh5 Rc4 26. Be2 Rc3 27. a4 Bf7 28. b5 axb5 29. Bxb5 Rfc8 30. Bd7 R8c7 31. Bb5 Kh7 32. Rf1 Rc1 33. Rdd1 R1c3 34. Rd2 Rc8 35. Bd7 Rd8 36. Bb5 Bh5 37. Qh2 Bf7 38. Rfd1 Rdc8 39. Qg3 g6 40. Bd7 R8c7 41. Bb5 Rc2 42. f3 Rxd2 43. Rxd2 Rc1+ 44. Kh2 Qa1 45. Qf4 Be6 46. Qf8 Qe5+ 47. f4 Qg7 48. Qb8 Rc3 49. Re2 Rc7 50. Re1 Rc2 51. Re2 Rc7 52. Qa7 Rc1 53. Qb6 Qe7 54. a5 g5 55. fxg5 hxg5 56. Rf2 Rb1 57. Rf1 Rb2 58. Rc1 Bd7 59. Qxb7 Rxb5 60. Qc7 Rb3 61. a6 Rxe3 62. a7 Ra3 63. Rc3 Rxc3 64. Qxc3 Qd6+ 65. g3 d4 66. Qa5 Bc6 67. Qxg5 e3 68. Qh5+ Kg7 69. Qg5+ Kf8 70. Qf5+ Ke7 71. Qh7+ Ke6 72. Qg8+ Kd7 73. Qg7+ Kd8 74. Qg5+ Kc7 75. Qa5+ Kd7 76. a8=Q Bxa8 77. Qa7+ Ke6 78. Qxa8 Ke5 79. Qf3 Qg6 80. Qe2 Ke4 81. Qg2+ Ke5 82. Qb2 Qa6 83. Qb8+ Ke4 84. Qe8+ Kd3 85. h4 e2 86. Qe5 Kc2 87. Qc5+ Kb3 88. Qc1 Qa2 89. Qe1 d3 90. Kh3 Qc2 91. Kg2 d2 92. Qxe2 d1=Q 93. Qxc2+ Kxc2 94. Kf2 Kd3 95. g4 Qe2+ 96. Kg3 Ke3 97. g5 Qf2+ 98. Kh3 Kf3 99. g6 Qg3# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Bb4 5. e3 c5 6. Bd3 dxc4 7. Bxc4 cxd4 8. exd4 O-O 9. O-O Qc7 10. Bd3 Bd7 11. Bg5 Bxc3 12. bxc3 Nd5 13. Bd2 Nf4 14. Bxf4 Qxf4 15. Ne5 Qf6 16. Qh5 g6 17. Qh6 Rc8 18. Rab1 b6 19. Bc4 Bc6 20. Rbe1 Kh8 21. Re3 Qg7 22. Qxg7+ Kxg7 23. Nxf7 Bxg2 24. Bxe6 Bxf1 25. Bxc8 Ba6 26. Be6 Nc6 27. d5 Nd8 28. Nd6 Nb7 29. Nxb7 Bxb7 30. c4 Kf6 31. Rf3+ Ke5 32. Rf7 Bc8 33. Rxh7 Bxe6 34. Re7 Rd8 35. Rxe6+ Kd4 36. Rxg6 Kxc4 37. d6 Kd3 38. f3 Ke3 39. Kg2 Kf4 40. h4 Kf5 41. h5 b5 42. Kg3 b4 43. f4 a6 44. Kf3 a5 45. Rg5+ Kf6 46. h6 Ke6 47. Rxa5 Kxd6 48. h7 Ke6 49. f5+ Kf7 50. Ra7+ Kf6 51. Kg4 Re8 52. Rb7 Rh8 53. Kh5 Kxf5 54. Kh6 Ra8 55. Kg7 Rd8 56. h8=Q Rxh8 57. Kxh8 Kf4 58. Rxb4+ Ke5 59. a4 Kd5 60. Rb5+ Ke4 61. a5 Kd3 62. a6 Kc4 63. Rb7 Kd3 64. a7 Kd2 65. a8=Q Ke3 66. Qa4 Kd3 67. Rb3+ Kc2 68. Qa2+ Kc1 69. Rb1# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. d4 f5 2. Nf3 Nf6 3. g3 e6 4. Bg2 Nc6 5. Nbd2 d5 6. c4 Be7 7. O-O O-O 8. cxd5 exd5 9. Nb3 Bd6 10. Bg5 h6 11. Bxf6 Qxf6 12. Rc1 f4 13. Nc5 Kh8 14. e3 fxe3 15. fxe3 Qe7 16. Qd2 Re8 17. Rfe1 Qf7 18. e4 dxe4 19. Rxe4 Rxe4 20. Nxe4 Bb4 21. Nc3 Bg4 22. Rf1 Qh5 23. Qd1 Nxd4 24. Qd3 Nc6 25. Qd5 Rd8 26. Qb3 Bc5+ 27. Kh1 Rf8 28. Nh4 Rxf1+ 29. Bxf1 g5 30. Ng2 Bb6 31. Nd5 Qf7 32. Nge3 Qf2 33. Bg2 Be6 34. Qc3+ Bd4 35. Qc1 Bxb2 36. Qg1 Qxg1+ 37. Kxg1 Bd4 38. Kf2 Ne5 39. Nxc7 Bc4 40. Bf3 Bxa2 41. h4 gxh4 42. gxh4 Bc4 43. Ne8 b5 44. h5 b4 45. Bd1 b3 46. Bxb3 Bxb3 47. Ke2 a5 48. Nf6 a4 49. Nf5 Bc4+ 50. Kd1 a3 51. Nxd4 a2 52. Nc2 Bb3 53. Kc1 Nd3+ 54. Kd2 Bxc2 55. Kxc2 a1=Q 56. Kxd3 Qxf6 57. Kc2 Qd4 58. Kc1 Qc3+ 59. Kd1 Qd3+ 60. Ke1 Qc2 61. Kf1 Qd1+ 62. Kg2 Qxh5 63. Kf2 Qc5+ 64. Kg2 Qf5 65. Kg3 h5 66. Kg2 h4 67. Kg1 h3 68. Kh2 Qf3 69. Kg1 Qg2# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. d4 f5 2. Nf3 Nf6 3. g3 e6 4. Bg2 c5 5. e3 d5 6. O-O Be7 7. c4 O-O 8. cxd5 exd5 9. a3 h6 10. dxc5 Bxc5 11. b4 Bd6 12. Bb2 Nc6 13. Nc3 Be6 14. Nd4 Nxd4 15. Qxd4 Bc7 16. Rfd1 Rc8 17. Nxd5 Bxd5 18. Bxd5+ Qxd5 19. Qxd5+ Nxd5 20. Rxd5 g5 21. Rc1 Bb6 22. Rxc8 Rxc8 23. Rxf5 Rc2 24. Be5 Rc1+ 25. Kg2 Rc2 26. Kf3 Bd8 27. Bd4 Bb6 28. Bxb6 axb6 29. Rd5 Ra2 30. Rd8+ Kf7 31. Rd7+ Kg8 32. Rxb7 g4+ 33. Kxg4 Rxf2 34. Rxb6 Rxh2 35. a4 h5+ 36. Kf3 h4 37. gxh4 Rxh4 38. a5 Rh3+ 39. Ke4 Rh4+ 40. Kf5 Rh2 41. a6 Rf2+ 42. Ke5 Ra2 43. Rb8+ Kf7 44. Rb7+ Ke8 45. a7 Kd8 46. Rb8+ Kd7 47. a8=Q Rxa8 48. Rxa8 Kc6 49. Ra5 Kd7 50. e4 Ke7 51. Ra7+ Ke8 52. b5 Kd8 53. b6 Kc8 54. Kd6 Kb8 55. Kc6 Kc8 56. Ra8# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. d4 exd4 5. Nxd4 Bb4 6. e3 O-O 7. Nxc6 dxc6 8. Bd3 Qd6 9. Qe2 Rd8 10. Bc2 Be6 11. O-O Bxc3 12. bxc3 Qc5 13. Bd3 Ng4 14. e4 Qd6 15. f4 Qxd3 16. Qxd3 Rxd3 17. c5 Re8 18. h3 Nf6 19. Re1 Bc4 20. e5 Nd5 21. f5 Nxc3 22. a4 Bd5 23. Bf4 g5 24. Bxg5 Rg3 25. Bf6 Rxg2+ 26. Kf1 Rg3 27. e6 fxe6 28. Be5 Rf3+ 29. Kg1 Kf7 30. fxe6+ Rxe6 31. Kh2 Rf2+ 32. Kg1 Rg2+ 33. Kf1 Reg6 34. Bxc3 Bc4+ 35. Re2 Rxe2 36. Bd4 Reg2+ 37. Ke1 Re6+ 38. Kd1 Bb3+ 39. Kc1 Re1# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1/2-1/2"]
+
+1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. e3 Bb4 5. d4 e4 6. Nd2 Bxc3 7. bxc3 O-O 8. Rb1 Re8 9. Be2 d6 10. O-O b6 11. h3 Ba6 12. Re1 Na5 13. Ba3 c5 14. Qa4 Qd7 15. Qxd7 Nxd7 16. Bb2 Kh8 17. a4 f5 18. Rbc1 Nf6 19. d5 Nd7 20. Rb1 Ne5 21. Bc1 Naxc4 22. Nxc4 Bxc4 23. Bxc4 Nxc4 24. Bb2 h6 25. Red1 g5 26. g3 Rac8 27. Bc1 Re5 28. Bb2 a6 29. Kh2 g4 30. Kg2 h5 31. Bc1 Kg8 32. Kg1 Ree8 33. Kg2 Rc7 34. Bd2 Rf7 35. Rb3 Rg7 36. Bc1 Rge7 37. Rb1 Rg7 38. Rh1 Kf7 39. Rd1 Ke7 40. Re1 Kd7 41. Rh1 Kc7 42. Bb2 b5 43. axb5 axb5 44. Ra1 Kb7 45. Rhb1 Kb6 46. Bc1 gxh3+ 47. Kxh3 Rh8 48. Kg2 h4 49. Rb3 hxg3 50. fxg3 Rhg8 51. Rab1 Rxg3+ 52. Kh2 Rg2+ 53. Kh3 R8g3+ 54. Kh4 Rg1 55. Rxb5+ Ka6 56. Ba3 Rxe3 57. Rxg1 Kxb5 58. Bc1 Rxc3 59. Bf4 Rc2 60. Rg3 Rf2 61. Kg5 Kb4 62. Rh3 Nb6 63. Bg3 Rf1 64. Bxd6 Nxd5 65. Rh8 e3 66. Rb8+ Kc4 67. Re8 Kd3 68. Bxc5 e2 69. Re5 e1=Q 70. Rxe1 Rxe1 71. Kxf5 Rc1 72. Bd6 Ne3+ 73. Ke6 Kd4 74. Kf7 Rc2 75. Be7 Nf5 76. Bb4 Ke4 77. Kg6 Rc4 78. Ba3 Rc6+ 79. Kf7 Rc2 80. Kf6 Rc6+ 81. Kf7 Kf3 82. Bb2 Rc2 83. Bf6 Ke4 84. Ke6 Ne3 85. Be7 Kf3 86. Bb4 Nc4 87. Bc5 Na5 88. Be7 Nc6 89. Bd6 Nd4+ 90. Kd5 Ne2 91. Ke5 Nc1 92. Kf5 Nd3 93. Be7 Rc1 94. Bd6 Rc4 95. Ke6 Rc6 96. Kd7 Rc2 97. Ke6 Rc1 98. Kf5 Rd1 99. Kf6 Nf2 100. Ke7 Re1+ 101. Kf7 Ng4 102. Bb4 Rc1 103. Bd6 Rd1 104. Ke6 Ne3 105. Bb4 Rc1 106. Kf7 Rc7+ 107. Ke6 Rc1 108. Bd6 Rh1 109. Kf7 Nf5 110. Be5 Ke4 111. Bf6 Rc1 112. Bg5 Rc7+ 113. Ke6 Rh7 114. Bf6 Ne3 115. Be7 Nf5 116. Ba3 Ne3 117. Be7 Kf3 118. Ba3 Kg2 119. Bd6 Nc4 120. Bc5 Rc7 1/2-1/2
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. d3 Bg7 5. Bg2 d6 6. Nf3 Nf6 7. O-O O-O 8. d4 cxd4 9. Nd5 e5 10. e3 Be6 11. Ng5 Bf5 12. Re1 Rc8 13. Nf3 Nxd5 14. cxd5 Nb4 15. e4 Bd7 16. Rb1 Bb5 17. Qb3 a5 18. a3 Bc4 19. Qd1 Nd3 20. Bh3 Nxe1 21. Nxe1 Rc7 22. a4 Ba6 23. Bd2 b6 24. b4 axb4 25. Bxb4 Bc8 26. Bg2 f5 27. Nd3 fxe4 28. Bxe4 Bf5 29. Bxf5 Rxf5 30. a5 Rcf7 31. axb6 Qxb6 32. Rc1 e4 33. Rc8+ Bf8 34. Rc4 exd3 35. Qxd3 Rxf2 36. Qxd4 Qxd4 37. Rxd4 Rf1+ 38. Kg2 R7f2+ 39. Kh3 Rh1 40. Rf4 Rfxh2+ 41. Kg4 Rd1 42. Kf3 Rxd5 43. Ke4 Rd1 44. Kf3 Rf1+ 45. Kg4 h5+ 46. Kg5 Rxf4 47. gxf4 Rg2+ 48. Kh4 Rg4+ 49. Kh3 Rxf4 50. Be1 d5 51. Bg3 Rc4 52. Bf2 d4 53. Bg1 d3 54. Be3 Rc2 55. Kg3 d2 56. Bxd2 Rxd2 57. Kf3 h4 58. Kg4 Be7 59. Kh3 Rd3+ 60. Kg2 h3+ 61. Kg1 Rf3 62. Kh1 Bd6 63. Kg1 Rf7 64. Kh1 Rf1# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. e3 d6 6. Nf3 Nf6 7. O-O O-O 8. h3 Be6 9. d3 h6 10. e4 a5 11. Be3 Qc8 12. Nd5 Bxh3 13. Nb6 Qg4 14. Nxa8 Bxg2 15. Kxg2 Rxa8 16. Rh1 g5 17. Re1 a4 18. Rb1 Qd7 19. a3 e5 20. b3 Nd4 21. bxa4 g4 22. Nh4 h5 23. Bxd4 exd4 24. Nf5 Ra7 25. Qd2 Nh7 26. Rh1 Rxa4 27. Rxh5 Rxa3 28. Nxg7 Nf6 29. Nf5 Nxh5 30. Qg5+ Kf8 31. Rxb7 Rxd3 32. Qh6+ Kg8 33. Rb8+ Qc8 34. Rxc8# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. Nf3 d5 2. g3 Nf6 3. Bg2 e6 4. O-O Bd6 5. Nc3 O-O 6. d3 e5 7. e4 c6 8. exd5 cxd5 9. Nb5 Nc6 10. Nxd6 Qxd6 11. c3 h6 12. b4 a6 13. d4 Bg4 14. Re1 e4 15. Bf4 Qd7 16. Be5 exf3 17. Bxf3 Qf5 18. Kg2 Qxf3+ 19. Qxf3 Bxf3+ 20. Kxf3 Ne4 21. Kg2 Nxe5 22. dxe5 Nxc3 23. e6 fxe6 24. Rxe6 d4 25. Rd6 Rfd8 26. Rxd8+ Rxd8 27. Rc1 d3 28. Rf1 d2 29. h4 Nxa2 30. g4 d1=Q 31. Rxd1 Rxd1 32. g5 Nxb4 33. Kf3 a5 34. Ke2 Rd6 35. gxh6 a4 36. h5 gxh6 37. Ke3 a3 38. f4 Rd3+ 39. Ke2 a2 40. Ke1 a1=Q+ 41. Kf2 Qd1 42. f5 Qc2+ 43. Ke1 Rd1# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. Nf3 d5 2. g3 Nf6 3. Bg2 e6 4. O-O Bd6 5. d4 c5 6. c4 Nc6 7. cxd5 exd5 8. Nc3 h6 9. Nb5 Bb8 10. dxc5 Ne4 11. Nfd4 O-O 12. Nxc6 bxc6 13. Bxe4 dxe4 14. Nd6 Bh3 15. Re1 Qf6 16. Be3 Bxd6 17. Qxd6 Qxb2 18. Qxc6 Rfe8 19. Qa4 Bf5 20. c6 Rac8 21. Rac1 a5 22. Qxa5 Bg4 23. c7 Ra8 24. Qc5 Qxa2 25. Bd4 Qd2 26. Rcd1 Qg5 27. Qxg5 hxg5 28. Bb6 e3 29. Bxe3 Rec8 30. Bb6 Ra2 31. f3 Be6 32. Rd8+ Kh7 33. Rxc8 Bxc8 34. Kf1 Rc2 35. Ra1 g4 36. Kf2 f6 37. Ra8 Bb7 38. Rb8 Ba6 39. Re8 gxf3 40. Kxf3 Kg6 41. Kf4 Kf7 42. Ra8 Bb7 43. Rb8 Ba6 44. Rd8 Rxe2 45. h4 Rc2 46. Rd7+ Kg6 47. Bd4 Bc8 48. h5+ Kh6 49. Rf7 Be6 50. Re7 Bc8 51. Ke4 g5 52. hxg6 Kxg6 53. Kd5 Bf5 54. Bc5 Rd2+ 55. Kc6 Rc2 56. Re8 Kf7 57. Re3 Kg6 58. Rd3 Be4+ 59. Rd5 Rd2 60. c8=Q Bxd5+ 61. Kc7 f5 62. g4 Be4 63. Qe6+ Kg7 64. gxf5 Bxf5 65. Qxf5 Ra2 66. Bd4+ Kh6 67. Qe6+ Kg5 68. Be3+ Kh5 69. Qxa2 Kg6 70. Qe6+ Kg7 71. Bd4+ Kh7 72. Qf7+ Kh6 73. Be3# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 e5 2. Bc4 Nf6 3. d3 c6 4. Bb3 d5 5. Nf3 Bd6 6. O-O O-O 7. Re1 a5 8. c4 dxe4 9. dxe4 Na6 10. Nc3 h6 11. h3 Nc5 12. Bc2 Qc7 13. Be3 b6 14. Nh4 Be6 15. Nf5 Rad8 16. b3 Bxf5 17. exf5 e4 18. Qe2 Bh2+ 19. Kf1 Be5 20. Bxc5 bxc5 21. Nxe4 Bxa1 22. Rxa1 Qh2 23. Qe1 Nh5 24. f3 Rfe8 25. Rd1 Rd4 26. a4 Kh8 27. h4 Kg8 28. Kf2 Rxd1 29. Bxd1 Qxh4+ 30. Kf1 Qxe1+ 31. Kxe1 Ng3 32. Bc2 Nxf5 33. Kd2 Nh4 34. Nxc5 Re7 35. Kd3 Nxg2 36. Kd4 h5 37. Be4 h4 38. Kd3 h3 39. f4 Nxf4+ 40. Kc3 h2 41. Bh1 f5 42. b4 axb4+ 43. Kb3 g5 44. Kxb4 g4 45. a5 g3 46. Bxc6 g2 47. Bxg2 Nxg2 48. a6 h1=Q 49. Nb7 Qb1+ 50. Ka4 Re2 51. Nd6 Ra2# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 e5 2. Bc4 Nf6 3. d3 c6 4. Nf3 d5 5. Bb3 Bd6 6. O-O a5 7. d4 a4 8. dxe5 Bxe5 9. Bxd5 cxd5 10. Nxe5 Nxe4 11. c4 Nc6 12. cxd5 Nxe5 13. Qd4 O-O 14. Qxe4 Re8 15. Nc3 a3 16. bxa3 b6 17. Bf4 Ng6 18. Qb4 Nxf4 19. Qxf4 Bb7 20. Rfe1 Qd7 21. Rxe8+ Rxe8 22. Rd1 Qe7 23. g3 Qxa3 24. Qc7 Rc8 25. Qxb7 Qxc3 26. d6 Qc2 27. Re1 Qc3 28. Qe7 h6 29. d7 Rb8 30. d8=Q+ Rxd8 31. Qxd8+ Kh7 32. Rb1 Qe5 33. Qxb6 Qe4 34. Qb7 Qc2 35. a4 Qxa4 36. Qxf7 Qe4 37. Rb7 Qg4 38. h4 Qd1+ 39. Kh2 Qg4 40. Rb8 Qd4 41. Qf5+ g6 42. Rb7+ Qg7 43. Rxg7+ Kxg7 44. Qe5+ Kf7 45. h5 gxh5 46. Qxh5+ Ke6 47. f4 Kd6 48. Qxh6+ Kd5 49. f5 Ke5 50. Qe6+ Kd4 51. f6 Kc3 52. f7 Kd3 53. f8=Q Kc3 54. Qe3+ Kc2 55. Qff2+ Kb1 56. Qee1# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. Nf3 e6 5. h3 Nf6 6. d4 c5 7. Be3 cxd4 8. Bxd4 Be7 9. a3 Nc6 10. b4 Qc7 11. Nb5 Qb8 12. Bb2 O-O 13. Bd3 a6 14. Nc3 a5 15. b5 Ne5 16. O-O Nxd3 17. cxd3 Qf4 18. Qc2 Bd7 19. a4 Rac8 20. Rfe1 Bb4 21. Qb3 h6 22. Re3 Bxc3 23. Bxc3 Nd5 24. Bd4 Nxe3 25. fxe3 Qd6 26. Rf1 f6 27. e4 Rf7 28. e5 fxe5 29. Bxe5 Qd5 30. Qd1 Qc5+ 31. Bd4 Qc2 32. Ne5 Rxf1+ 33. Qxf1 Be8 34. Qe1 Qc1 35. Qxc1 Rxc1+ 36. Kh2 Rc2 37. Nc4 Ra2 38. Nb2 Bg6 39. Bc3 h5 40. Kg1 h4 41. Kh2 Bf5 42. b6 Bg6 43. Kh1 Be8 44. Nc4 Bc6 45. Nxa5 Bxg2+ 46. Kg1 Bd5 47. Nc4 Rxa4 48. Ne5 Ra2 49. Be1 Re2 50. Bc3 Rg2+ 51. Kf1 Rg3 52. Ke2 Rxh3 53. Ng6 Rh2+ 54. Kd1 h3 55. Ne7+ Kf7 56. Nxd5 exd5 57. Be5 Ra2 58. Kc1 h2 59. Kb1 Re2 60. Bxh2 Rxh2 61. Kc1 g5 62. Kd1 Ra2 63. Ke1 g4 64. Kf1 g3 65. Kg1 Rf2 66. Kh1 Rh2+ 67. Kg1 Rb2 68. Kh1 Rxb6 69. Kg2 Rg6 70. Kf1 g2+ 71. Ke1 g1=Q+ 72. Kd2 d4 73. Ke2 Rf6 74. Kd2 Rf2# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. b4 Qe5+ 5. Be2 Qg5 6. Bf3 Qg6 7. Nd5 Qd6 8. d4 c6 9. Bf4 Qe6+ 10. Ne3 g6 11. Nh3 h6 12. Be5 Nf6 13. Nf4 Qd7 14. O-O Bg7 15. c4 a5 16. b5 cxb5 17. Ned5 Nxd5 18. Bxg7 Nxf4 19. Bxh8 bxc4 20. Rc1 Nd3 21. Rxc4 Nb2 22. Rxc8+ Qxc8 23. Qb3 Nc6 24. Qxb2 h5 25. d5 Nb4 26. a3 Qc4 27. axb4 Qxb4 28. Qg7 Kd7 29. d6 Rxh8 30. Qxh8 exd6 31. Qf6 Kc8 32. Qxf7 a4 33. Qxg6 Qd4 34. Qe8+ Kc7 35. Qe7+ Kc8 36. Rc1+ Qc5 37. Rxc5+ dxc5 38. Bxb7+ Kb8 39. Ba6 a3 40. Qb7# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. d4 Nc6 2. e4 e5 3. d5 Nce7 4. Nf3 Nf6 5. Nc3 Ng6 6. h4 h5 7. Be3 c6 8. d6 Ng4 9. Bc5 Qa5 10. Be3 Nxe3 11. fxe3 Qb6 12. Qd2 Qxb2 13. Rd1 Bxd6 14. Qxd6 Qxc3+ 15. Kf2 a5 16. Ng5 f6 17. Be2 Nf8 18. Nf3 Qxc2 19. Nd2 b5 20. a3 Qa2 21. Nf1 Qf7 22. Rd2 Ne6 23. Ng3 g6 24. Rb1 Qe7 25. Kg1 Qxd6 26. Rxd6 Ke7 27. Rd2 Bb7 28. Rbd1 Rhd8 29. Bf3 b4 30. axb4 axb4 31. Bxh5 gxh5 32. Nf5+ Kf8 33. Nd6 Ba6 34. Rb2 Rab8 35. Ra2 Nc5 36. Rf2 Kg7 37. Rc2 b3 38. Rxc5 b2 39. Ra5 b1=Q 40. Rxb1 Rxb1+ 41. Kf2 Rb2+ 42. Kg1 Ra8 43. Nf5+ Kg6 44. Ne7+ Kh7 45. Nf5 Bb7 46. Rxa8 Bxa8 47. Nd6 c5 48. Kh2 Rb4 49. g4 hxg4 50. Ne8 c4 51. Kg3 c3 52. Nxf6+ Kg7 53. Nxg4 c2 54. h5 c1=Q 55. h6+ Kh7 56. Kh4 Bxe4 57. Kg5 Qg1 58. Kf6 Qxg4 59. Kxe5 Qg6 60. Kf4 Bg2+ 61. Ke5 Qe6# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. d4 Nc6 2. e4 e5 3. d5 Nce7 4. Nf3 Nf6 5. Nc3 d6 6. Bc4 c6 7. dxc6 bxc6 8. Nxe5 d5 9. exd5 cxd5 10. Bb5+ Nd7 11. O-O Rb8 12. Bf4 Rxb5 13. Nxb5 Nb6 14. Nc6 Nxc6 15. Nc7+ Ke7 16. Re1+ Kf6 17. Qh5 g6 18. Ne8+ Qxe8 19. Bg5+ Kg7 20. Qh6+ Kg8 21. Rxe8 Nd7 22. Rxc8 f5 23. Re1 Kf7 24. Qh4 Nde5 25. Bf6 Be7 26. Rc7 Re8 27. Bxe5 Kg8 28. Bf6 Na5 29. Qh6 Nc4 30. Qg7# 1-0
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v3"]
+[Black "SYBIL-Pomar v2"]
+[Result "0-1"]
+
+1. e4 c5 2. Nc3 Nc6 3. g3 g6 4. Nf3 Nf6 5. d4 d5 6. exd5 Nxd5 7. Nxd5 Qxd5 8. dxc5 Qxd1+ 9. Kxd1 Bg4 10. Be2 O-O-O+ 11. Nd2 Bxe2+ 12. Kxe2 Nd4+ 13. Kd1 Ne6 14. Re1 Bg7 15. c6 bxc6 16. c3 Rd5 17. Kc2 h5 18. Nc4 h4 19. Be3 Kb8 20. Rad1 h3 21. f3 Rhd8 22. Rd2 Rxd2+ 23. Nxd2 Kb7 24. b3 Be5 25. Ne4 Bc7 26. a4 Bb6 27. Bc1 Rd5 28. Ba3 Rd7 29. Bb4 a5 30. Ba3 Ka6 31. Re2 Ka7 32. Nd2 Kb7 33. Nc4 Bc7 34. b4 axb4 35. Bxb4 Ka6 36. Ba3 c5 37. Bc1 Rd5 38. Be3 g5 39. Re1 Rf5 40. Rf1 Kb7 41. Bd2 Rd5 42. Ne3 Rd7 43. Rg1 Kb6 44. Nf5 f6 45. Rd1 Ka6 46. Ne3 Nd8 47. Nc4 Nf7 48. Re1 Nd6 49. Re6 Kb7 50. Ne3 Nf7 51. Ng4 Ne5 52. Nxe5 Bxe5 53. f4 gxf4 54. Bxf4 Bxf4 55. gxf4 c4 56. f5 Kb8 57. Rb6+ Ka8 58. Re6 Ra7 59. Re3 Rxa4 60. Rxh3 Ra2+ 61. Kd1 Ra5 62. Rh7 Rxf5 63. h4 Rf3 64. Kd2 Rd3+ 65. Kc2 Rh3 66. Kd2 Rh2+ 67. Ke3 e5 68. h5 Rc2 69. Ke4 Rxc3 70. Rf7 Rh3 71. Rxf6 c3 72. Rc6 Kb7 73. Rc5 Kb6 74. Rc8 Kb5 75. h6 Kb4 76. Rc6 Rh5 77. Kd5 Kb3 78. Rb6+ Ka3 79. Ra6+ Kb2 80. Rb6+ Kc1 81. Ke4 c2 82. Rd6 Kb2 83. Rb6+ Kc3 84. Rc6+ Kd2 85. Rd6+ Ke2 86. Rc6 Rh4+ 87. Kf5 Kd2 88. Rd6+ Rd4 89. Rxd4+ exd4 90. h7 c1=Q 91. h8=Q Qf1+ 92. Ke4 Qd3+ 93. Kd5 Qf3+ 94. Ke6 d3 95. Kd6 Qf4+ 96. Kd7 Ke2 97. Qh5+ Kf2 98. Qc5+ Qe3 99. Qd6 d2 100. Qh2+ Kf3 101. Qh3+ Ke2 102. Qg2+ Kd3 103. Qg6+ Kc3 104. Qc6+ Kb2 105. Qd5 Qf4 106. Kd8 Qh4+ 107. Kc7 Qe7+ 108. Kc6 Qe8+ 109. Kb7 Qe3 110. Kc6 Qc3+ 111. Kd7 Kc1 112. Qg5 Qd3+ 113. Ke7 Kb1 114. Qg4 d1=Q 115. Qb4+ Ka2 116. Qa5+ Qa3+ 117. Qxa3+ Kxa3 118. Kf8 Qd7 119. Kg8 Qe7 120. Kh8 Qg5 121. Kh7 Kb4 122. Kh8 Kc3 123. Kh7 Kd4 124. Kh8 Ke5 125. Kh7 Kf6 126. Kh8 Qg7# 0-1
+
+[Event "Match SYBIL-Pomar v3 corrigee (blend 25) vs v2"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SYBIL-Pomar v2"]
+[Black "SYBIL-Pomar v3"]
+[Result "1-0"]
+
+1. e4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. d3 Nd4 6. Nce2 d5 7. c3 Nxe2 8. Qxe2 d4 9. cxd4 cxd4 10. Nf3 Nh6 11. O-O O-O 12. Bd2 Be6 13. Bf4 f5 14. Ng5 Qd7 15. Nxe6 Qxe6 16. Rae1 Rae8 17. exf5 Qxf5 18. Qe6+ Qxe6 19. Rxe6 b5 20. Bc6 Rc8 21. Bxb5 Rxf4 22. gxf4 Nf5 23. Bc4 Kh8 24. Ra6 Rc7 25. Be6 Nd6 26. Kg2 Bf6 27. b4 Rb7 28. a3 Nb5 29. f5 gxf5 30. Bxf5 Rb8 31. Bd7 Rg8+ 32. Kf3 Nc3 33. Rxa7 Rf8 34. Bc6 Rb8 35. Re1 Kg7 36. Rc7 Kf7 37. Kf4 Nb5 38. Bxb5 Rxb5 39. Rc5 Rb7 40. b5 Ra7 41. b6 Rxa3 42. b7 Rb3 43. Rc7 Rb2 44. f3 Rb5 45. Re2 Rb6 46. Rec2 Rb5 47. R2c5 Rb2 48. Ke4 Rb1 49. Ra5 Re1+ 50. Kf5 Rb1 51. f4 Bg7 52. Ra8 Rb5+ 53. Ke4 Rxb7 54. Rxb7 Bf6 55. Kf5 Kg7 56. Ra6 Bh4 57. Ke5 h5 58. f5 Kh8 59. f6 Bxf6+ 60. Rxf6 exf6+ 61. Kxf6 Kg8 62. h4 Kh8 63. Kg6 Kg8 64. Rb8# 1-0
+

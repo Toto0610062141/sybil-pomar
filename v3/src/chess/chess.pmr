@@ -1,0 +1,168 @@
+import "std/os"
+
+// SYBIL-Pomar — module chess : constantes, type Position, clés Zobrist.
+// Portage fidèle de sybil_types.f90 et sybil_zobrist.f90 (Fortran 0.6.0).
+// Case a1 = 0, ..., h8 = 63. Pièce = couleur*6 + type (0..11), EMPTY = 12.
+
+pub let WHITE = 0
+pub let BLACK = 1
+
+pub let PAWN = 0
+pub let KNIGHT = 1
+pub let BISHOP = 2
+pub let ROOK = 3
+pub let QUEEN = 4
+pub let KING = 5
+pub let EMPTY = 12
+
+pub let PIECE_CHARS = "PNBRQKpnbrqk"
+
+pub let CR_WK = 1
+pub let CR_WQ = 2
+pub let CR_BK = 4
+pub let CR_BQ = 8
+
+pub let MAXMOVES = 256
+pub let MAXHIST = 4096
+
+// Codage d'un coup (int) : from (6 bits) | to (6 bits) << 6 | drapeau (4 bits) << 12
+pub let F_QUIET = 0
+pub let F_DOUBLE = 1
+pub let F_KCASTLE = 2
+pub let F_QCASTLE = 3
+pub let F_CAPTURE = 4
+pub let F_EP = 5
+pub let F_PROMO = 8
+pub let F_PROMO_CAP = 12
+
+pub let START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+pub fn mv_from(m: int) -> int { return m & 63 }
+pub fn mv_to(m: int) -> int { return (m >> 6) & 63 }
+pub fn mv_flag(m: int) -> int { return (m >> 12) & 15 }
+pub fn encode_move(from: int, to: int, flag: int) -> int { return from | (to << 6) | (flag << 12) }
+
+pub struct Pos {
+    pub pieces: [12]u64,
+    pub occ: [3]u64,
+    pub board: [64]int,
+    pub side: int,
+    pub castle: int,
+    pub ep: int,
+    pub halfmove: int,
+    pub fullmove: int,
+    pub key: u64,
+    pub pawn_key: u64,
+    pub mg: int,
+    pub eg: int,
+    pub phase: int,
+    pub hist_len: int,
+    pub u_move: [4096]int,
+    pub u_cap: [4096]int,
+    pub u_castle: [4096]int,
+    pub u_ep: [4096]int,
+    pub u_half: [4096]int,
+    pub u_key: [4096]u64,
+}
+
+pub fn Pos.empty() -> Pos {
+    return Pos(
+        pieces = [12]u64(fill = 0),
+        occ = [3]u64(fill = 0),
+        board = [64]int(fill = EMPTY),
+        side = WHITE,
+        castle = 0,
+        ep = -1,
+        halfmove = 0,
+        fullmove = 1,
+        key = 0,
+        pawn_key = 0,
+        mg = 0,
+        eg = 0,
+        phase = 0,
+        hist_len = 0,
+        u_move = [4096]int(fill = 0),
+        u_cap = [4096]int(fill = 0),
+        u_castle = [4096]int(fill = 0),
+        u_ep = [4096]int(fill = 0),
+        u_half = [4096]int(fill = 0),
+        u_key = [4096]u64(fill = 0),
+    )
+}
+
+// Copie champ par champ (les grands tableaux d'historique inclus).
+pub fn pos_copy(dst: *mut Pos, src: *Pos) {
+    set dst.pieces = src.pieces
+    set dst.occ = src.occ
+    set dst.board = src.board
+    set dst.side = src.side
+    set dst.castle = src.castle
+    set dst.ep = src.ep
+    set dst.halfmove = src.halfmove
+    set dst.fullmove = src.fullmove
+    set dst.key = src.key
+    set dst.pawn_key = src.pawn_key
+    set dst.mg = src.mg
+    set dst.eg = src.eg
+    set dst.phase = src.phase
+    set dst.hist_len = src.hist_len
+    set dst.u_move = src.u_move
+    set dst.u_cap = src.u_cap
+    set dst.u_castle = src.u_castle
+    set dst.u_ep = src.u_ep
+    set dst.u_half = src.u_half
+    set dst.u_key = src.u_key
+}
+
+// ---------------------------------------------------------------------
+// Zobrist (splitmix64, graine fixe — mêmes clés que le Fortran)
+
+#unsafe let mut Z_PIECE = [768]u64(fill = 0)
+#unsafe let mut Z_SIDE: u64 = 0
+#unsafe let mut Z_CASTLE = [16]u64(fill = 0)
+#unsafe let mut Z_EP = [8]u64(fill = 0)
+#unsafe let mut sm_state: u64 = 20261203
+
+pub fn z_piece(pc: int, sq: int) -> u64 { return Z_PIECE[pc * 64 + sq] }
+pub fn z_side() -> u64 { return Z_SIDE }
+pub fn z_castle(c: int) -> u64 { return Z_CASTLE[c] }
+pub fn z_ep(f: int) -> u64 { return Z_EP[f] }
+
+fn splitmix64() -> u64 {
+    #unsafe set sm_state = wrapping_add(sm_state, 0x9E3779B97F4A7C15)
+    let state = sm_state
+    let mut z = state
+    set z = wrapping_mul(z ^ (z >> 30), 0xBF58476D1CE4E5B9)
+    set z = wrapping_mul(z ^ (z >> 27), 0x94D049BB133111EB)
+    return z ^ (z >> 31)
+}
+
+pub fn zobrist_init() {
+    #unsafe set sm_state = 20261203
+    for pc in 0..12 {
+        for sq in 0..64 {
+            #unsafe set Z_PIECE[pc * 64 + sq] = splitmix64()
+        }
+    }
+    #unsafe set Z_SIDE = splitmix64()
+    #unsafe set Z_CASTLE[0] = 0
+    for i in 1..16 {
+        #unsafe set Z_CASTLE[i] = splitmix64()
+    }
+    for i in 0..8 {
+        #unsafe set Z_EP[i] = splitmix64()
+    }
+}
+
+// Horloge monotone en secondes (std/os).
+pub fn now_seconds() -> f64 { return os::now() }
+
+// Initialisation complète du moteur (ordre du programme Fortran).
+pub fn engine_init() {
+    bb_init()
+    evaltab_init()
+    eval_init()
+    zobrist_init()
+    board_init()
+    kpk_init()
+}

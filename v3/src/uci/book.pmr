@@ -1,0 +1,123 @@
+import "std/os"
+import "chess"
+
+// SYBIL-Pomar — livre d'ouvertures Polyglot (.bin), portage de
+// sybil_book.f90. Entrées de 16 octets gros-boutistes : clé (8),
+// coup (2), poids (2), apprentissage (4), triées par clé (non signé).
+
+#unsafe let mut BK_KEY: Array[u64] = []
+#unsafe let mut BK_MOVE: Array[int] = []
+#unsafe let mut BK_WEIGHT: Array[int] = []
+#unsafe let mut book_loaded_v: bool = false
+#unsafe let mut book_entries_v: int = 0
+#unsafe let mut book_rng: u64 = 2463534242
+
+pub fn book_loaded() -> bool { return book_loaded_v }
+pub fn book_entries() -> int { return book_entries_v }
+
+fn be_read(buf: Array[u8], k: int, nb: int) -> u64 {
+    let mut v: u64 = 0
+    for t in 0..nb {
+        set v = (v << 8) | u64(buf[k + t])
+    }
+    return v
+}
+
+pub fn book_load(allocator: *mut mem::Allocator, fname: Str) -> bool {
+    #unsafe set book_loaded_v = false
+    #unsafe set book_entries_v = 0
+    let data = os::read_file(mut allocator, fname) orelse return false
+    let fsize = data.len()
+    if (fsize < 16) or ((fsize % 16) != 0) { return false }
+    let n = fsize / 16
+    let mut keys = Array[u64].with_len(mut allocator, n)
+    let mut moves = Array[int].with_len(mut allocator, n)
+    let mut weights = Array[int].with_len(mut allocator, n)
+    for i in 0..n {
+        let j = i * 16
+        set keys[i] = be_read(data, j, 8)
+        set moves[i] = int(be_read(data, j + 8, 2))
+        set weights[i] = int(be_read(data, j + 10, 2))
+    }
+    #unsafe set BK_KEY = keys
+    #unsafe set BK_MOVE = moves
+    #unsafe set BK_WEIGHT = weights
+    #unsafe set book_entries_v = n
+    #unsafe set book_loaded_v = true
+    return true
+}
+
+// Comparaison non signée des clés (le fichier est trié en non signé)
+fn key_lt(a: u64, b: u64) -> bool {
+    return (a ^ 0x8000000000000000) < (b ^ 0x8000000000000000)
+}
+
+// Coup du livre pour la position (0 si aucun) ; nchoices via pointeur.
+pub fn book_probe(p: *mut chess::Pos, nchoices_out: *mut int, allocator: *mut mem::Allocator) -> int {
+    set *nchoices_out = 0
+    if not book_loaded_v { return 0 }
+    let key = chess::polyglot_key(p)
+    let mut lo = 0
+    let mut hi = book_entries_v
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if key_lt(BK_KEY[mid], key) {
+            set lo = mid + 1
+        } else {
+            set hi = mid
+        }
+    }
+    let mut cand = [64]int(fill = 0)
+    let mut wts = [64]int(fill = 0)
+    let mut total = 0
+    let mut nch = 0
+    let mut i = lo
+    while i < book_entries_v {
+        if BK_KEY[i] != key { break }
+        let m = pg_to_move(mut p, BK_MOVE[i], mut allocator)
+        if (m != 0) and (BK_WEIGHT[i] > 0) and (nch < 64) {
+            set cand[nch] = m
+            set wts[nch] = BK_WEIGHT[i]
+            set nch += 1
+            set total += BK_WEIGHT[i]
+        }
+        set i += 1
+    }
+    set *nchoices_out = nch
+    if nch == 0 { return 0 }
+    let mut rng = book_rng
+    set rng = rng ^ (rng << 13)
+    set rng = rng ^ (rng >> 7)
+    set rng = rng ^ (rng << 17)
+    #unsafe set book_rng = rng
+    let pick = int(rng % u64(total))
+    let mut acc = 0
+    for j in 0..nch {
+        set acc += wts[j]
+        if pick < acc { return cand[j] }
+    }
+    return cand[nch - 1]
+}
+
+// Coup Polyglot -> coup SYBIL légal (0 si illégal)
+fn pg_to_move(p: *mut chess::Pos, pm: int, allocator: *mut mem::Allocator) -> int {
+    let from = (pm >> 6) & 63
+    let mut to = pm & 63
+    let promo = (pm >> 12) & 7
+    // roque codé « le roi prend sa tour »
+    if (p.board[from] == chess::WHITE * 6 + chess::KING) and (from == 4) {
+        if to == 7 { set to = 6 }
+        if to == 0 { set to = 2 }
+    } else if (p.board[from] == chess::BLACK * 6 + chess::KING) and (from == 60) {
+        if to == 63 { set to = 62 }
+        if to == 56 { set to = 58 }
+    }
+    let mut s = chess::sq_name(from, mut allocator)
+    let to_s = chess::sq_name(to, mut allocator)
+    mut s.push_str(mut allocator, to_s)
+    if (promo >= 1) and (promo <= 4) {
+        let pr = "nbrq"
+        mut s.push_str(mut allocator, pr.slice(promo - 1, promo))
+    }
+    return chess::parse_move(mut p, s, mut allocator)
+}

@@ -14,7 +14,7 @@ dépôt pour permettre la comparaison directe entre les deux versions.
   corrections appliquées et mesures de validation.
 
 Les binaires (Linux et Windows) ne sont pas dans le dépôt : ils sont joints à
-la release GitHub `v2`.
+leurs releases GitHub (`v2`, `v3`).
 
 ## Versions
 
@@ -39,6 +39,31 @@ point était déjà correct — voir le rapport) :
 - optimisations : passage de la liste de coups par pointeur dans le tri,
   initialisation KPK sur les 8 cases voisines du roi, tirage du livre en
   entier exact, recalcul de la table LMR limité aux paramètres concernés.
+
+### v3 « LeelaNets » (18 décembre 2026)
+
+Évaluation hybride : l'évaluation classique de la v2 mélangée (option
+`LeelaBlend`) à un petit réseau 768→128 distillé depuis le réseau
+Elite-Leela-v2 du dépôt CallOn84/LeelaNets, plus une table de politique
+distillée pour le tri des coups. Sans fichier de poids chargé, la v3 est
+**strictement identique à la v2** (prouvé à profondeur fixe, 5/5
+positions ; perft complet 577 249 005 à écart zéro, avec et sans poids).
+
+- Sources : `v3/src/` ; script de distillation : `v3/tools/` ;
+  poids distillé : `v3/weights/` (publié sous **GPLv3**, crédits dans
+  `v3/weights/CREDITS.md`) ; parties du match : `v3/match/`.
+- Recette corrigée (deuxième distillation) : 50 000 positions interrogées
+  dans lc0, cibles écrêtées à ±1 000 cp, mini-lots avec validation.
+  La compression des scores du premier essai est réparée (position
+  tactique : +283 contre +310 en repli ; dame de plus : +1 139 contre
+  +1 049).
+- **Force mesurée : négative.** Match v3 (blend 25) contre v2, 40 parties
+  à 200 ms/coup, ouvertures imposées dans les deux couleurs :
+  **2,5/40** (0 V, 5 N, 35 D), écart estimé **−470 Elo** (IC 95 % approx.
+  [−788 ; −356]). Cause principale suspectée : avec le réseau, le moteur
+  est ~5 fois plus lent (accumulateur recalculé, pas incrémental), donc
+  cherche bien moins profond à temps égal. Détail : `docs/RAPPORT-v3.md`.
+  La v2 reste la version de référence.
 
 ## Chiffres vérifiés
 

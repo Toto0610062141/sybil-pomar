@@ -1,0 +1,64 @@
+import "std/os"
+
+// SYBIL-Pomar v3 — Table de Politique distillée depuis CallOn84/LeelaNets
+// (fragment de Thomas, intégré ; voir RAPPORT-INTEGRATION-v3.md).
+// Indexée par [pièce (0..11), case_départ (0..63), case_arrivée (0..63)]
+// -> 49 152 entrées i16. L'indice pièce est l'encodage du moteur :
+// pc = couleur*6 + type (PAWN=0..KING=5), cases a1=0..h8=63 — exactement
+// l'indexation produite par tools/distill_leelanets.py (vérifié, point (a)
+// du rapport).
+// Utilisée dans search.pmr pour :
+//   1. Ordonner les coups calmes (bonus ajouté à l'historique).
+//   2. Moduler les réductions LMR (-1 pli si prior fort, +1 si prior faible).
+
+#unsafe let mut POLICY_LOADED: bool = false
+#unsafe let mut POLICY_ENABLED: bool = true
+#unsafe let mut POLICY_PRIORS = [49152]i16(fill = 0)
+
+pub fn policy_loaded() -> bool { return POLICY_LOADED }
+pub fn policy_enabled() -> bool { return POLICY_ENABLED }
+pub fn set_policy_enabled(v: bool) { #unsafe set POLICY_ENABLED = v }
+
+fn le_i16_pol(buf: Array[u8], k: int) -> i16 {
+    let lo = int(buf[k])
+    let hi = int(buf[k + 1])
+    let mut u = lo | (hi << 8)
+    if u >= 32768 { set u = u - 65536 }
+    return i16(u)
+}
+
+pub fn policy_load_from_slice(data: Array[u8], offset: int) {
+    let mut off = offset
+    for i in 0..49152 {
+        #unsafe set POLICY_PRIORS[i] = le_i16_pol(data, off)
+        set off += 2
+    }
+    #unsafe set POLICY_LOADED = true
+}
+
+// Bonus d'ordonnancement pour un coup calme.
+// CORRECTION par rapport au fragment de Thomas : le repli « delta PST »
+// quand aucun .snn n'est chargé a été RETIRÉ. Il modifiait le tri des
+// coups (donc la recherche) même sans réseau, ce qui cassait la porte
+// « repli strictement identique à la v2 ». Sans table chargée : 0.
+pub fn policy_move_prior(p: *Pos, mv: int) -> int {
+    if not POLICY_ENABLED { return 0 }
+    if not POLICY_LOADED { return 0 }
+    let from_sq = mv & 63
+    let to_sq = (mv >> 6) & 63
+    let pc = p.board[from_sq]
+    if pc == EMPTY { return 0 }
+    let idx = (pc * 64 + from_sq) * 64 + to_sq
+    return int(POLICY_PRIORS[idx])
+}
+
+// Modulation LMR pilotée par la politique : -1 (moins de réduction) pour
+// les coups à fort prior, +1 pour les coups marginaux. Inactif (0) tant
+// qu'aucune table n'est chargée : repli v2 strict.
+pub fn policy_lmr_delta(p: *Pos, mv: int) -> int {
+    if (not POLICY_ENABLED) or (not POLICY_LOADED) { return 0 }
+    let prior = policy_move_prior(p, mv)
+    if prior >= 2800 { return -1 }
+    if prior <= -1200 { return 1 }
+    return 0
+}
