@@ -1,0 +1,197 @@
+// SYBIL-Pomar — génération des coups pseudo-légaux, notation UCI.
+// Portage de sybil_movegen.f90 (version Fortran pure ; l'assembleur
+// asm_gen du Fortran n'est pas porté). La légalité finale est vérifiée
+// par do_move (roi laissé en échec).
+
+fn add_move(list: *mut [256]int, n: *mut int, f: int, t: int, fl: int) {
+    set list[*n] = f | (t << 6) | (fl << 12)
+    set *n += 1
+}
+
+fn add_promos(list: *mut [256]int, n: *mut int, f: int, t: int, base: int) {
+    add_move(mut list, mut n, f, t, base + 3)
+    add_move(mut list, mut n, f, t, base + 0)
+    add_move(mut list, mut n, f, t, base + 2)
+    add_move(mut list, mut n, f, t, base + 1)
+}
+
+// tactical = true : prises et promotions en dame seulement (quiescence).
+// Remplit list, retourne le nombre de coups.
+pub fn gen_moves(p: *Pos, list: *mut [256]int, tactical: bool) -> int {
+    let mut n = 0
+    let us = p.side
+    let them = 1 - us
+    let u6 = us * 6
+    let mine = p.occ[us]
+    let enemy = p.occ[them]
+    let occ = p.occ[2]
+
+    let mut fwd = 8
+    let mut start_rank = 1
+    let mut promo_rank = 7
+    if us == BLACK {
+        set fwd = -8
+        set start_rank = 6
+        set promo_rank = 0
+    }
+
+    // --- pions
+    let mut b = p.pieces[u6 + PAWN]
+    while b != 0 {
+        let from = ctz(b)
+        set b = b & (b - 1)
+        let to = from + fwd
+        if p.board[to] == EMPTY {
+            if (to / 8) == promo_rank {
+                if tactical {
+                    add_move(mut list, &mut n, from, to, F_PROMO + 3)
+                } else {
+                    add_promos(mut list, &mut n, from, to, F_PROMO)
+                }
+            } else if not tactical {
+                add_move(mut list, &mut n, from, to, F_QUIET)
+                if (from / 8) == start_rank {
+                    if p.board[to + fwd] == EMPTY { add_move(mut list, &mut n, from, to + fwd, F_DOUBLE) }
+                }
+            }
+        }
+        let mut t = pawn_att(from, us) & enemy
+        while t != 0 {
+            let tto = ctz(t)
+            set t = t & (t - 1)
+            if (tto / 8) == promo_rank {
+                if tactical {
+                    add_move(mut list, &mut n, from, tto, F_PROMO_CAP + 3)
+                } else {
+                    add_promos(mut list, &mut n, from, tto, F_PROMO_CAP)
+                }
+            } else {
+                add_move(mut list, &mut n, from, tto, F_CAPTURE)
+            }
+        }
+        if p.ep >= 0 {
+            if (pawn_att(from, us) & bit(p.ep)) != 0 { add_move(mut list, &mut n, from, p.ep, F_EP) }
+        }
+    }
+
+    // --- pièces
+    for pt in 1..6 {
+        let mut bb = p.pieces[u6 + pt]
+        while bb != 0 {
+            let from = ctz(bb)
+            set bb = bb & (bb - 1)
+            let mut t: u64 = 0
+            if pt == KNIGHT {
+                set t = knight_att(from)
+            } else if pt == BISHOP {
+                set t = bishop_attacks(from, occ)
+            } else if pt == ROOK {
+                set t = rook_attacks(from, occ)
+            } else if pt == QUEEN {
+                set t = queen_attacks(from, occ)
+            } else {
+                set t = king_att(from)
+            }
+            if tactical {
+                set t = t & enemy
+            } else {
+                set t = t & ~mine
+            }
+            while t != 0 {
+                let to = ctz(t)
+                set t = t & (t - 1)
+                if (enemy & bit(to)) != 0 {
+                    add_move(mut list, &mut n, from, to, F_CAPTURE)
+                } else {
+                    add_move(mut list, &mut n, from, to, F_QUIET)
+                }
+            }
+        }
+    }
+
+    // --- roques
+    if tactical { return n }
+    if us == WHITE {
+        if (p.castle & CR_WK) != 0 {
+            if p.board[5] == EMPTY and p.board[6] == EMPTY {
+                if (not is_attacked(p, 4, them) and not is_attacked(p, 5, them)) {
+                    add_move(mut list, &mut n, 4, 6, F_KCASTLE)
+                }
+            }
+        }
+        if (p.castle & CR_WQ) != 0 {
+            if p.board[1] == EMPTY and p.board[2] == EMPTY and p.board[3] == EMPTY {
+                if (not is_attacked(p, 4, them) and not is_attacked(p, 3, them)) {
+                    add_move(mut list, &mut n, 4, 2, F_QCASTLE)
+                }
+            }
+        }
+    } else {
+        if (p.castle & CR_BK) != 0 {
+            if p.board[61] == EMPTY and p.board[62] == EMPTY {
+                if (not is_attacked(p, 60, them) and not is_attacked(p, 61, them)) {
+                    add_move(mut list, &mut n, 60, 62, F_KCASTLE)
+                }
+            }
+        }
+        if (p.castle & CR_BQ) != 0 {
+            if p.board[57] == EMPTY and p.board[58] == EMPTY and p.board[59] == EMPTY {
+                if (not is_attacked(p, 60, them) and not is_attacked(p, 59, them)) {
+                    add_move(mut list, &mut n, 60, 58, F_QCASTLE)
+                }
+            }
+        }
+    }
+    return n
+}
+
+pub fn sq_name(sq: int, allocator: *mut mem::Allocator) -> String {
+    let files = "abcdefgh"
+    let ranks = "12345678"
+    let f = sq % 8
+    let r = sq / 8
+    return fmt(mut allocator, "${files.slice(f, f + 1)}${ranks.slice(r, r + 1)}")
+}
+
+pub fn move_to_str(m: int, allocator: *mut mem::Allocator) -> String {
+    if m == 0 { return fmt(mut allocator, "0000") }
+    let flag = mv_flag(m)
+    let from_s = sq_name(mv_from(m), mut allocator)
+    let to_s = sq_name(mv_to(m), mut allocator)
+    let mut s = fmt(mut allocator, "${from_s}${to_s}")
+    if flag >= F_PROMO {
+        let promo_chars = "nbrq"
+        mut s.push_str(mut allocator, promo_chars.slice(flag & 3, (flag & 3) + 1))
+    }
+    return s
+}
+
+// Convertit "e2e4" / "e7e8q" en coup légal ; 0 si illégal.
+pub fn parse_move(p: *mut Pos, s0: Str, allocator: *mut mem::Allocator) -> int {
+    let s = s0.trim()
+    let mut list = [256]int(fill = 0)
+    let n = gen_moves(p, &mut list, false)
+    for i in 0..n {
+        let m = list[i]
+        if move_to_str(m, mut allocator) == s {
+            if do_move(mut p, m) {
+                unmake_move(mut p)
+                return m
+            }
+            return 0
+        }
+    }
+    return 0
+}
+
+pub fn has_legal_move(p: *mut Pos) -> bool {
+    let mut list = [256]int(fill = 0)
+    let n = gen_moves(p, &mut list, false)
+    for i in 0..n {
+        if do_move(mut p, list[i]) {
+            unmake_move(mut p)
+            return true
+        }
+    }
+    return false
+}

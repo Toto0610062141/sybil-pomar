@@ -1,0 +1,98 @@
+import "std/os"
+import "chess"
+import "search"
+import "uci"
+
+// SYBIL-Pomar — programme principal (portage de sybil_main.F90).
+//   sybil-pomar                  -> mode UCI (stdin/stdout)
+//   sybil-pomar perft-suite      -> suite de validation rapide
+//   sybil-pomar perft-suite full -> suite complète
+//   sybil-pomar perft N [FEN]    -> perft divide
+//   sybil-pomar bench            -> mesure de vitesse perft
+//   sybil-pomar version
+// Non portés du Fortran : datagen, bench-threads (voir RAPPORT.md).
+
+fn arg_is(args: Array[Str], word: Str) -> bool {
+    for a in args {
+        if a == word { return true }
+    }
+    return false
+}
+
+#alloc fn main() {
+    chess::engine_init()
+    let args = os::args()
+    let mut eng_arena = #alloc mem::Arena.create(1024 * mem::MB, name = "engine")
+    let mut eng_alloc = mut eng_arena.allocator()
+    let mut frame_arena = #alloc mem::Arena.create(64 * mem::MB, name = "frame")
+    // Arene dediee a la table de transposition : reserve d'adresses
+    // paresseuse (les pages ne sont consommees qu'a l'usage), assez
+    // grande pour le Hash maximal annonce (8192 Mo).
+    let mut tt_arena = #alloc mem::Arena.create(16384 * mem::MB, name = "tt")
+
+    if arg_is(args, "perft-suite") {
+        let failures = chess::perft_suite(arg_is(args, "full"), &mut eng_alloc)
+        if failures != 0 { os::exit(1) }
+        return
+    }
+    if arg_is(args, "version") {
+        println("SYBIL-Pomar v4 (portage Pomar de SYBIL Fortran 0.6.0, hybride LeelaNets)")
+        return
+    }
+    if arg_is(args, "bench") {
+        let mut pos = chess::Pos.empty()
+        let t0 = chess::now_seconds()
+        let _ = chess::set_fen(&mut pos, chess::START_FEN, &mut eng_alloc)
+        let mut nodes = chess::perft(&mut pos, 6)
+        let _ = chess::set_fen(&mut pos, "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", &mut eng_alloc)
+        set nodes += chess::perft(&mut pos, 5)
+        let mut sec = chess::now_seconds() - t0
+        if sec < 0.000001 { set sec = 0.000001 }
+        println("bench perft : ", nodes, " noeuds  ", Fixed.from(sec, 2), " s  ", i64(f64(nodes) / sec), " noeuds/s")
+        return
+    }
+    if args.len() >= 1 and args[0] == "perft" {
+        let mut depth = 5
+        if args.len() >= 2 {
+            set depth = args[1].parse_int() orelse 5
+        }
+        let mut fen = fmt(&mut eng_alloc, "${chess::START_FEN}")
+        if args.len() >= 3 {
+            let mut f = String.with_cap(&mut eng_alloc, 96)
+            for k in 2..args.len() {
+                if f.len() > 0 { mut f.push_str(&mut eng_alloc, " ") }
+                mut f.push_str(&mut eng_alloc, args[k])
+            }
+            set fen = f
+        }
+        let mut pos = chess::Pos.empty()
+        if not chess::set_fen(&mut pos, fen, &mut eng_alloc) {
+            println("FEN invalide")
+            os::exit(1)
+        }
+        chess::perft_divide(&mut pos, depth, &mut eng_alloc)
+        return
+    }
+    if args.len() >= 1 and (args[0] == "evalfen") {
+        // diagnostic : évaluation statique d'un FEN (comparaison Fortran)
+        if args.len() >= 2 {
+            let mut pos = chess::Pos.empty()
+            if chess::set_fen(&mut pos, args[1], &mut eng_alloc) {
+                println(chess::evaluate(&pos))
+            } else {
+                println("FEN INVALIDE")
+            }
+        }
+        return
+    }
+    if args.len() >= 1 and (args[0] == "datagen" or args[0] == "bench-threads") {
+        eprintln("commande non portee dans SYBIL-Pomar (voir RAPPORT.md)")
+        os::exit(1)
+    }
+    if args.len() >= 1 {
+        println("Usage : sybil-pomar [perft-suite [full] | perft N [FEN] | bench | version]")
+        println("Sans argument : mode UCI.")
+        return
+    }
+    #alloc uci::uci_main(&mut eng_alloc, &mut tt_arena, &mut frame_arena)
+}

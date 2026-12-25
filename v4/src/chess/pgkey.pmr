@@ -1,0 +1,25 @@
+// SYBIL-Pomar — clé Polyglot d'une position (portage de la partie
+// polyglot_key de sybil_book.f90 ; les 781 constantes PG_RANDOM sont
+// dans data.pmr, norme publique du format Polyglot).
+
+pub fn polyglot_key(p: *Pos) -> u64 {
+    let mut key: u64 = 0
+    for sq in 0..64 {
+        let pc = p.board[sq]
+        if pc == EMPTY { continue }
+        // Polyglot : pion noir 0, pion blanc 1, cavalier noir 2, ...
+        let kind = 2 * (pc % 6) + (if pc < 6 then 1 else 0)
+        set key = key ^ PG_RANDOM[64 * kind + sq]
+    }
+    if (p.castle & CR_WK) != 0 { set key = key ^ PG_RANDOM[768] }
+    if (p.castle & CR_WQ) != 0 { set key = key ^ PG_RANDOM[769] }
+    if (p.castle & CR_BK) != 0 { set key = key ^ PG_RANDOM[770] }
+    if (p.castle & CR_BQ) != 0 { set key = key ^ PG_RANDOM[771] }
+    // prise en passant : comptée seulement si un pion du camp au trait
+    // peut la jouer (c'est déjà la règle de SYBIL pour p.ep)
+    if p.ep >= 0 {
+        set key = key ^ PG_RANDOM[772 + (p.ep % 8)]
+    }
+    if p.side == WHITE { set key = key ^ PG_RANDOM[780] }
+    return key
+}

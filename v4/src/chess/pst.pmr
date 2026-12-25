@@ -1,0 +1,56 @@
+// SYBIL-Pomar — tables pièce-case incrémentales (portage de sybil_evaltab.f90
+// et sybil_params.f90). pst positifs pour les Blancs, négatifs pour les Noirs.
+// Indices des paramètres : valeurs Fortran (base 1) moins 1.
+
+pub let NP = 493
+pub let P_PST = 0
+pub let P_MOBN = 384
+pub let P_MOBB = 393
+pub let P_MOBR = 407
+pub let P_MOBQ = 422
+pub let P_PASS = 450
+pub let P_PASSFREE = 458
+pub let P_PASS_KOWN = 466
+pub let P_PASS_KENEMY = 467
+pub let P_DOUBLED = 468
+pub let P_ISOLATED = 469
+pub let P_CONNECTED = 470
+pub let P_ROOK_OPEN = 478
+pub let P_ROOK_SEMI = 479
+pub let P_ROOK7 = 480
+pub let P_OUTPOST_N = 481
+pub let P_OUTPOST_B = 482
+pub let P_THREAT_PAWN = 483
+pub let P_THREAT_MINOR = 484
+pub let P_SHIELD = 485
+pub let P_KING_SEMIOPEN = 486
+pub let P_KATT = 487
+pub let P_BPAIR = 491
+pub let P_TEMPO = 492
+
+#unsafe let mut PST_MG = [768]int(fill = 0)
+#unsafe let mut PST_EG = [768]int(fill = 0)
+
+pub let PHASE_INC: Array[int] = [0, 1, 1, 2, 4, 0]
+
+pub fn pst_mg(pc: int, sq: int) -> int { return PST_MG[pc * 64 + sq] }
+pub fn pst_eg(pc: int, sq: int) -> int { return PST_EG[pc * 64 + sq] }
+
+// Indice (1..64, rangée 8 en premier) de la case sq vue par la couleur c
+pub fn pst_index(c: int, sq: int) -> int {
+    if c == WHITE {
+        return (7 - sq / 8) * 8 + (sq % 8) + 1
+    }
+    return sq + 1
+}
+
+pub fn evaltab_init() {
+    for pt in 0..6 {
+        for sq in 0..64 {
+            #unsafe set PST_MG[pt * 64 + sq] = PMG[P_PST + pt * 64 + pst_index(WHITE, sq) - 1]
+            #unsafe set PST_EG[pt * 64 + sq] = PEG[P_PST + pt * 64 + pst_index(WHITE, sq) - 1]
+            #unsafe set PST_MG[(pt + 6) * 64 + sq] = 0 - PMG[P_PST + pt * 64 + pst_index(BLACK, sq) - 1]
+            #unsafe set PST_EG[(pt + 6) * 64 + sq] = 0 - PEG[P_PST + pt * 64 + pst_index(BLACK, sq) - 1]
+        }
+    }
+}

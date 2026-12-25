@@ -65,6 +65,26 @@ positions ; perft complet 577 249 005 à écart zéro, avec et sans poids).
   cherche bien moins profond à temps égal. Détail : `docs/RAPPORT-v3.md`.
   La v2 reste la version de référence.
 
+### v4 (26 décembre 2026)
+
+Correctif ciblé de la v3 : la sonde du livre d'ouvertures Polyglot.
+Dans la v3, la comparaison de clés du livre (`key_lt`, `src/uci/book.pmr`)
+basculait le bit de poids fort puis comparait en non signé : les clés
+étaient triées dans un ordre « pivoté » fautif, et la recherche binaire
+ne retrouvait qu'environ la moitié des positions des livres, pourtant
+triés correctement. La v4 corrige cette comparaison (une ligne) ; le
+tirage pondéré du coup de livre et sa graine sont inchangés.
+
+- Sources : `v4/src/` ; détail et preuves : `docs/RAPPORT-v4.md`.
+- Couverture mesurée sur les livres réels : SYBIL_MASTER passe de
+  19 365/38 973 positions trouvées (49,7 %) à **38 973/38 973 (100 %)** ;
+  SYBIL_FUSION de 41 727/83 245 (50,1 %) à **83 245/83 245 (100 %)**.
+  Exemple : après 1.e4, SYBIL_MASTER contient 17 entrées — la v3 n'en
+  trouvait aucune, la v4 sert un coup de livre.
+- **Aucune régression** : perft complet 577 249 005 à écart zéro,
+  évaluation classique 24/24, recherche classique et réseau identiques
+  à la v3 au nœud près. Le fichier de poids est inchangé depuis la v3.
+
 ## Chiffres vérifiés
 
 - **Perft** (suite complète) : **577 249 005 nœuds**, identique entre la 1.0

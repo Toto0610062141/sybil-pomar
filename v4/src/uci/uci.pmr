@@ -1,0 +1,420 @@
+import "std/os"
+import "std/thread"
+import "chess"
+import "search"
+
+// SYBIL-Pomar — protocole UCI (portage de sybil_uci.f90).
+// Un fil de lecture lit stdin en permanence : il pose les drapeaux
+// stop/ponderhit dès réception (la recherche, sur le fil principal,
+// les lit dans check_stop) et met les lignes en file. Le fil principal
+// traite les commandes une à une ; « go » y est synchrone, donc un
+// « isready » arrivé pendant la recherche est répondu juste après
+// (le Fortran répond pendant ; écart documenté).
+
+#link("rt_out_flush") extern fn rt_out_flush()
+
+fn out(s: Str) {
+    println(s)
+    #unsafe rt_out_flush()
+}
+
+fn diag(s: Str) {
+    eprintln(s)
+}
+
+pub struct LineMsg {
+    pub len: int,
+    pub bytes: [8192]u8,
+}
+
+pub struct ReaderCtx {
+    pub chan: *thread::Channel[LineMsg],
+}
+
+fn line_flag_check(line: Str) {
+    if line == "stop" or line == "quit" {
+        search::request_stop()
+    } else if line == "ponderhit" {
+        search::PONDERING.store(0)
+    }
+}
+
+fn reader_main(ctx: *ReaderCtx) {
+    // stdin par son descripteur 0, valable partout (Linux, Windows…) :
+    // ouvrir « /dev/stdin » ne marche que sous Unix et tuait l'exe Windows.
+    let own f = #unsafe os::File.from_handle(0, "stdin")
+    let mut cur = [8192]u8(fill = 0)
+    let mut curlen = 0
+    let mut chunk = [4096]u8(fill = 0)
+    loop {
+        let nread = os::read(&mut f, &mut chunk) orelse 0
+        if nread <= 0 {
+            // EOF : message spécial len = -1
+            let msg = LineMsg(len = -1, bytes = [8192]u8(fill = 0))
+            ctx.chan.send(msg)
+            break
+        }
+        for i in 0..nread {
+            let b = chunk[i]
+            if b == c'\n' {
+                // rogner CR / espaces / tabulations de fin (comme le Fortran)
+                let mut end = curlen
+                while end > 0 {
+                    let lb = cur[end - 1]
+                    if lb == c'\r' or lb == c' ' or lb == c'\t' { set end -= 1 } else { break }
+                }
+                let mut msg = LineMsg(len = end, bytes = [8192]u8(fill = 0))
+                for j in 0..end { set msg.bytes[j] = cur[j] }
+                let line = #unsafe Str.from_ptr(&msg.bytes[0], end)
+                line_flag_check(line)
+                ctx.chan.send(msg)
+                set curlen = 0
+            } else {
+                if curlen < 8192 {
+                    set cur[curlen] = b
+                    set curlen += 1
+                }
+            }
+        }
+    }
+    os::close(own f)
+}
+
+fn lower_str(allocator: *mut mem::Allocator, s: Str) -> String {
+    let mut out_s = String.with_cap(mut allocator, s.len())
+    for i in 0..s.len() {
+        let mut b = s.byte_at(i)
+        if (b >= c'A') and (b <= c'Z') { set b = b + 32 }
+        let one = #unsafe Str.from_ptr(&b, 1)
+        mut out_s.push_str(mut allocator, one)
+    }
+    return out_s
+}
+
+pub struct UciState {
+    pub pos: chess::Pos,
+    pub td: search::Td,
+    pub own_book: bool,
+    pub book_file: String,
+    pub num_threads: int,
+}
+
+pub fn UciState.make(allocator: *mut mem::Allocator) -> UciState {
+    return UciState(
+        pos = chess::Pos.empty(),
+        td = search::Td.make(),
+        own_book = false,
+        book_file = fmt(mut allocator, "book.bin"),
+        num_threads = 1,
+    )
+}
+
+fn split_tokens(allocator: *mut mem::Allocator, line: Str) -> Array[Str] {
+    return line.split_whitespace_collect(mut allocator)
+}
+
+fn cmd_position(st: *mut UciState, toks: Array[Str], allocator: *mut mem::Allocator) {
+    let nt = toks.len()
+    if nt < 2 { return }
+    let mut fen = fmt(mut allocator, "${chess::START_FEN}")
+    let mut i = 0
+    if toks[1] == "startpos" {
+        set i = 2
+    } else if toks[1] == "fen" {
+        // reconstruire le FEN jusqu'à « moves »
+        let mut f = String.with_cap(mut allocator, 96)
+        set i = 2
+        while i < nt {
+            if toks[i] == "moves" { break }
+            if f.len() > 0 { mut f.push_str(mut allocator, " ") }
+            mut f.push_str(mut allocator, toks[i])
+            set i += 1
+        }
+        set fen = f
+    } else {
+        return
+    }
+    if not chess::set_fen(&mut st.pos, fen, mut allocator) {
+        diag("info string FEN invalide, retour a la position initiale")
+        let _ = chess::set_fen(&mut st.pos, chess::START_FEN, mut allocator)
+        return
+    }
+    if i < nt {
+        if toks[i] == "moves" {
+            for k in (i + 1)..nt {
+                if st.pos.hist_len >= chess::MAXHIST - 512 {
+                    let cur_fen = chess::get_fen(&st.pos, mut allocator)
+                    let _ = chess::set_fen(&mut st.pos, cur_fen, mut allocator)
+                }
+                let m = chess::parse_move(&mut st.pos, toks[k], mut allocator)
+                if m == 0 {
+                    diag(fmt(mut allocator, "info string coup illegal ignore : ${toks[k]}"))
+                    break
+                }
+                let _ = chess::do_move(&mut st.pos, m)
+            }
+        }
+    }
+}
+
+fn load_book_msg(st: *mut UciState, allocator: *mut mem::Allocator) {
+    if book_load(mut allocator, st.book_file) {
+        out(fmt(mut allocator, "info string livre charge : ${st.book_file} (${book_entries()} entrees)"))
+    } else {
+        out(fmt(mut allocator, "info string livre introuvable ou invalide : ${st.book_file}"))
+    }
+}
+
+fn cmd_go(st: *mut UciState, toks: Array[Str], eng_alloc: *mut mem::Allocator, allocator: *mut mem::Allocator) {
+    let nt = toks.len()
+    if nt >= 3 and toks[1] == "perft" {
+        let depth = toks[2].parse_int() orelse 0
+        if depth >= 1 { chess::perft_divide(&mut st.pos, depth, mut allocator) }
+        #unsafe rt_out_flush()
+        return
+    }
+    let mut depth = 0
+    let mut movetime = 0
+    let mut wtime = 0
+    let mut btime = 0
+    let mut winc = 0
+    let mut binc = 0
+    let mut mtg = 0
+    let mut nodes_lim: i64 = 0
+    let mut inf_flag = false
+    let mut ponder_flag = false
+    let mut i = 1
+    while i < nt {
+        let t = toks[i]
+        if t == "infinite" {
+            set inf_flag = true
+        } else if t == "ponder" {
+            set ponder_flag = true
+        } else if (t == "depth") or (t == "movetime") or (t == "wtime") or (t == "btime") or (t == "winc") or (t == "binc") or (t == "movestogo") or (t == "nodes") or (t == "mate") {
+            if (i + 1) < nt {
+                let v = toks[i + 1].parse_int() orelse 0
+                if t == "depth" { set depth = v }
+                else if t == "movetime" { set movetime = v }
+                else if t == "wtime" { set wtime = v }
+                else if t == "btime" { set btime = v }
+                else if t == "winc" { set winc = v }
+                else if t == "binc" { set binc = v }
+                else if t == "movestogo" { set mtg = v }
+                else if t == "nodes" { set nodes_lim = i64(v) }
+                else if t == "mate" { set depth = 2 * v }
+                set i += 1
+            }
+        }
+        set i += 1
+    }
+    if (depth == 0) and (movetime == 0) and (wtime == 0) and (btime == 0) and (nodes_lim == 0) {
+        set inf_flag = true
+    }
+    // livre d'ouvertures : coup immédiat si la position y figure
+    if st.own_book and book_loaded() and (not inf_flag) and (not ponder_flag) {
+        let mut nb = 0
+        let m = book_probe(&mut st.pos, &mut nb, mut eng_alloc)
+        if m != 0 {
+            out(fmt(mut allocator, "info string livre : ${nb} coup(s) connu(s)"))
+            let bm = chess::move_to_str(m, mut allocator)
+            out(fmt(mut allocator, "bestmove ${bm}"))
+            return
+        }
+    }
+    // tables de finales à la racine (jamais actives : Syzygy non porté)
+    if (search::tb_max() > 0) and (not inf_flag) and (not ponder_flag) {
+        let mut nb = 0
+        let m = search::syzygy_root(&mut st.pos, &mut nb)
+        if m != 0 {
+            let mut line = fmt(mut allocator, "info depth 1 score cp 0 tbhits 1 pv ")
+            if nb == 4 { set line = fmt(mut allocator, "info depth 1 score cp 30000 tbhits 1 pv ") }
+            if nb == 0 { set line = fmt(mut allocator, "info depth 1 score cp -30000 tbhits 1 pv ") }
+            let ms = chess::move_to_str(m, mut allocator)
+            out(fmt(mut allocator, "${line}${ms}"))
+            out(fmt(mut allocator, "bestmove ${ms}"))
+            return
+        }
+    }
+    search::set_limits(&st.pos, depth, nodes_lim, movetime, wtime, btime, winc, binc, mtg, inf_flag)
+    search::set_ponder(ponder_flag)
+    search::clear_stop()
+    search::set_searching(1)
+    let _ = search::run_search(&mut st.td, &mut st.pos, mut allocator)
+    search::set_searching(0)
+}
+
+fn cmd_setoption(st: *mut UciState, toks: Array[Str], eng_alloc: *mut mem::Allocator, tt_arena: *mut mem::Arena, allocator: *mut mem::Allocator) {
+    let nt = toks.len()
+    let mut name = String.with_cap(mut allocator, 32)
+    let mut value = String.with_cap(mut allocator, 32)
+    let mut i = 1
+    if (nt >= 2) and (toks[1] == "name") { set i = 2 }
+    while i < nt {
+        if toks[i] == "value" { break }
+        if name.len() > 0 { mut name.push_str(mut allocator, " ") }
+        mut name.push_str(mut allocator, toks[i])
+        set i += 1
+    }
+    if i < (nt - 1) {
+        mut value.push_str(mut allocator, toks[i + 1])
+        for v in (i + 2)..nt {
+            mut value.push_str(mut allocator, " ")
+            mut value.push_str(mut allocator, toks[v])
+        }
+    }
+    let lname = lower_str(mut allocator, name)
+    let lvalue = lower_str(mut allocator, value)
+    if lname == "hash" {
+        let v = lvalue.parse_int() orelse 0
+        if v != 0 {
+            let mut mb = v
+            if mb < 1 { set mb = 1 }
+            if mb > 8192 { set mb = 8192 }
+            search::tt_resize(mut tt_arena, mb)
+        }
+    } else if lname == "ownbook" {
+        set st.own_book = lvalue == "true"
+        if st.own_book and (not book_loaded()) { load_book_msg(mut st, mut eng_alloc) }
+    } else if lname == "syzygypath" {
+        search::syzygy_init(value)
+        if search::tb_max() > 0 {
+            out(fmt(mut allocator, "info string tables Syzygy chargees jusqu'a ${search::tb_max()} pieces"))
+        } else if (value.len() > 0) and (value != "<empty>") {
+            out(fmt(mut allocator, "info string aucune table Syzygy trouvee dans : ${value}"))
+        }
+    } else if lname == "bookfile" {
+        set st.book_file = fmt(mut eng_alloc, "${value}")
+        if st.own_book { load_book_msg(mut st, mut eng_alloc) }
+    } else if lname == "leelaweights" {
+        // v3 : chargement du réseau distillé SNN3 (+ table de politique)
+        if (value.len() > 0) and (value != "<empty>") {
+            if chess::nnue_load(mut eng_alloc, value) {
+                out(fmt(mut allocator, "info string LeelaNets SNN3 charge : ${value} (format v${chess::nnue_format_ver()}, kind=${chess::nnue_net_kind()}, blend=${chess::nnue_blend()}%, policy=${chess::policy_loaded()})"))
+            } else {
+                out(fmt(mut allocator, "info string echec chargement SNN3 : ${value} (repli HCE v2)"))
+            }
+        }
+    } else if lname == "leelablend" {
+        let v = lvalue.parse_int() orelse 65
+        chess::set_nnue_blend(v)
+    } else if lname == "policyordering" {
+        chess::set_policy_enabled(lvalue == "true")
+    } else if lname == "uci_showwdl" {
+        search::set_show_wdl(lvalue == "true")
+    } else if lname == "ponder" {
+        // rien à régler
+    } else if lname == "clear hash" {
+        search::search_clear(&mut st.td)
+    } else if lname == "move overhead" {
+        let v = lvalue.parse_int() orelse -1
+        if v >= 0 {
+            let mut vv = v
+            if vv > 5000 { set vv = 5000 }
+            search::set_move_overhead(vv)
+        }
+    } else if lname == "threads" {
+        let v = lvalue.parse_int() orelse 0
+        if v != 0 { set st.num_threads = v }
+    } else {
+        let mut ok = search::set_feature(lname, lvalue == "true")
+        if not ok { set ok = chess::set_eval_feature(lname, lvalue == "true") }
+        if (not ok) and lname.starts_with("dev_p_") {
+            let short = lname.slice(6, lname.len())
+            let parsed = lvalue.parse_int()
+            if parsed != none { set ok = search::set_param(short, parsed orelse 0) }
+        }
+        if (not ok) and (lname == "dev_noasm") {
+            set ok = true
+        }
+        if not ok {
+            diag(fmt(mut allocator, "info string option inconnue : ${name}"))
+        }
+    }
+}
+
+pub #alloc fn uci_main(eng_alloc: *mut mem::Allocator, tt_arena: *mut mem::Arena, frame_arena: *mut mem::Arena) {
+    let mut st = UciState.make(mut eng_alloc)
+    search::search_init()
+    search::tt_resize(mut tt_arena, 64)
+    let _ = chess::set_fen(&mut st.pos, chess::START_FEN, mut eng_alloc)
+
+    let mut frame_alloc = mut frame_arena.allocator()
+    let mut chan_box = #unsafe mem::alloc[thread::Channel[LineMsg]](mut eng_alloc, 1)
+    set *chan_box = thread::Channel[LineMsg].make(mut eng_alloc, 256)
+    let mut ctx_box = #unsafe mem::alloc[ReaderCtx](mut eng_alloc, 1)
+    set *ctx_box = ReaderCtx(chan = chan_box)
+    let own reader = #alloc thread::spawn(reader_main, ctx_box)
+    thread::detach(own reader)
+    let chan = chan_box
+
+    loop {
+        let msg = chan.recv() orelse break
+        if msg.len < 0 {
+            search::request_stop()
+            break
+        }
+        if msg.len == 0 { continue }
+        mut frame_arena.free_all()
+        let line = #unsafe Str.from_ptr(&msg.bytes[0], msg.len)
+        let toks = split_tokens(&mut frame_alloc, line)
+        if toks.len() == 0 { continue }
+        let cmd = toks[0]
+        if cmd == "uci" {
+            out("id name SYBIL-Pomar v4")
+            out("id author SYBIL project")
+            out("info string SYBIL-Pomar v4 : hybride HCE 493p + NNUE/Policy distilles CallOn84/LeelaNets (repli v2 exact sans .snn)")
+            out("option name Hash type spin default 64 min 1 max 8192")
+            out("option name Clear Hash type button")
+            out("option name Ponder type check default false")
+            out("option name OwnBook type check default false")
+            out("option name BookFile type string default book.bin")
+            out("option name SyzygyPath type string default <empty>")
+            out("option name LeelaWeights type string default <empty>")
+            out("option name LeelaBlend type spin default 65 min 0 max 100")
+            out("option name PolicyOrdering type check default true")
+            out("option name UCI_ShowWDL type check default true")
+            out("option name Threads type spin default 1 min 1 max 64")
+            out("option name Move Overhead type spin default 30 min 0 max 5000")
+            out("uciok")
+        } else if cmd == "isready" {
+            out("readyok")
+        } else if cmd == "ucinewgame" {
+            search::search_clear(&mut st.td)
+            let _ = chess::set_fen(&mut st.pos, chess::START_FEN, &mut frame_alloc)
+        } else if cmd == "position" {
+            cmd_position(&mut st, toks, &mut frame_alloc)
+        } else if cmd == "go" {
+            cmd_go(&mut st, toks, mut eng_alloc, &mut frame_alloc)
+        } else if cmd == "stop" {
+            search::request_stop()
+        } else if cmd == "ponderhit" {
+            search::PONDERING.store(0)
+        } else if cmd == "setoption" {
+            cmd_setoption(&mut st, toks, mut eng_alloc, mut tt_arena, &mut frame_alloc)
+        } else if (cmd == "debug") or (cmd == "register") {
+            // ignorées, comme le Fortran
+        } else if cmd == "tbprobe" {
+            out(fmt(&mut frame_alloc, "TB wdl: ${search::syzygy_wdl(&st.pos)}"))
+        } else if cmd == "polykey" {
+            out(fmt(&mut frame_alloc, "Polyglot key: ${Hex.from(chess::polyglot_key(&st.pos))}"))
+        } else if cmd == "d" {
+            chess::print_board(&st.pos, &mut frame_alloc)
+            println("Eval: ", chess::evaluate(&st.pos), " cp (camp au trait)")
+            println("Eval v3 (hybride): ", chess::evaluate_v3(&st.pos), " cp (snn charge: ", chess::nnue_loaded(), ", blend: ", chess::nnue_blend(), " %)")
+            #unsafe rt_out_flush()
+        } else if cmd == "perft" {
+            if toks.len() >= 2 {
+                let depth = toks[1].parse_int() orelse 0
+                if depth >= 1 {
+                    chess::perft_divide(&mut st.pos, depth, &mut frame_alloc)
+                    #unsafe rt_out_flush()
+                }
+            }
+        } else if cmd == "quit" {
+            search::request_stop()
+            break
+        } else {
+            diag(fmt(&mut frame_alloc, "info string commande inconnue : ${cmd}"))
+        }
+    }
+}

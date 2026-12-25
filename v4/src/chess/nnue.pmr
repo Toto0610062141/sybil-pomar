@@ -1,0 +1,244 @@
+import "std/os"
+
+// SYBIL-Pomar v3 — Réseau NNUE 768 -> 128 -> 1 (SCReLU quantifié i16)
+// (fragment de Thomas, intégré et corrigé ; voir RAPPORT-INTEGRATION-v3.md).
+// Distillé depuis les poids CallOn84/LeelaNets :
+//   - Elite-Leela-v2-128x10x8h-1704000.pb.gz (Transformer Lichess Elite)
+//   - Elite-Leela-v1-128x10b-200000.pb.gz    (ResNet Lichess Elite)
+//   - maia-2200.pb.gz                        (SE-ResNet humain 2200 Elo)
+//
+// Format binaire SNN3 (petit-boutiste, sans dépendance GPU) :
+//   [0..4]   magique "SNN3"
+//   [4..20]  version (u32), hidden (u32 = 128), qa (u32 = 255), kind (u32)
+//   [20..]   FT_W [768 * 128] i16, FT_B [128] i16, OUT_W [256] i16,
+//            OUT_B, puis table de politique (lue par policy.pmr).
+//
+// CORRECTION format (point (b) du rapport) : dans le format d'origine
+// (version 3), OUT_B était un i16 contenant biais * QA * QB = biais * 16320,
+// donc tout biais flottant de |biais| > 2,008 était silencieusement écrêté
+// par l'export Python. En version 4, OUT_B est un i32 (4 octets). Le
+// chargeur accepte les deux versions (v3 : i16 lu tel quel, avec le risque
+// d'écrêtage d'origine ; v4 : i32, exact).
+
+pub let NN_IN = 768
+pub let NN_HIDDEN = 128
+pub let NN_QA = 255
+pub let NN_QB = 64
+pub let NN_SCALE = 400
+
+#unsafe let mut NN_LOADED: bool = false
+#unsafe let mut NN_BLEND: int = 65
+#unsafe let mut NN_NET_KIND: int = 1 // 1 = Elite v2, 2 = Elite v1, 3 = Maia 2200
+#unsafe let mut NN_FORMAT_VER: int = 0
+
+#unsafe let mut FT_W = [98304]i16(fill = 0)  // 768 * 128
+#unsafe let mut FT_B = [128]i16(fill = 0)
+#unsafe let mut OUT_W = [256]i16(fill = 0)   // 2 * 128 (camp au trait + adversaire)
+#unsafe let mut OUT_B: int = 0               // biais quantifié (échelle QA*QB), gardé en int
+
+pub struct NnueAcc {
+    pub w: [128]i16,
+    pub b: [128]i16,
+    pub valid: bool,
+}
+
+pub fn NnueAcc.empty() -> NnueAcc {
+    return NnueAcc(
+        w = [128]i16(fill = 0),
+        b = [128]i16(fill = 0),
+        valid = false,
+    )
+}
+
+pub fn nnue_loaded() -> bool { return NN_LOADED }
+pub fn nnue_blend() -> int { return NN_BLEND }
+pub fn nnue_net_kind() -> int { return NN_NET_KIND }
+pub fn nnue_format_ver() -> int { return NN_FORMAT_VER }
+
+pub fn set_nnue_blend(pct: int) {
+    let mut v = pct
+    if v < 0 { set v = 0 }
+    if v > 100 { set v = 100 }
+    #unsafe set NN_BLEND = v
+}
+
+fn le_u32(buf: Array[u8], k: int) -> int {
+    return int(buf[k]) | (int(buf[k + 1]) << 8) | (int(buf[k + 2]) << 16) | (int(buf[k + 3]) << 24)
+}
+
+fn le_i16(buf: Array[u8], k: int) -> i16 {
+    let lo = int(buf[k])
+    let hi = int(buf[k + 1])
+    let mut u = lo | (hi << 8)
+    if u >= 32768 { set u = u - 65536 }
+    return i16(u)
+}
+
+fn le_i32(buf: Array[u8], k: int) -> int {
+    let mut u = le_u32(buf, k)
+    if u >= 2147483648 { set u = u - 4294967296 }
+    return u
+}
+
+// Charge un fichier .snn distillé depuis CallOn84/LeelaNets via
+// tools/distill_leelanets.py (format v3 ou v4).
+pub fn nnue_load(allocator: *mut mem::Allocator, fname: Str) -> bool {
+    #unsafe set NN_LOADED = false
+    let data = os::read_file(mut allocator, fname) orelse return false
+    // En-tête (20 octets) + FT_W (196608) + FT_B (256) + OUT_W (512) + OUT_B (2 ou 4)
+    let min_bytes = 20 + (NN_IN * NN_HIDDEN + NN_HIDDEN + 2 * NN_HIDDEN) * 2 + 2
+    if data.len() < min_bytes { return false }
+    if data[0] != c'S' or data[1] != c'N' or data[2] != c'N' or data[3] != c'3' {
+        return false
+    }
+    let ver = le_u32(data, 4)
+    let hid = le_u32(data, 8)
+    let qa = le_u32(data, 12)
+    let kind = le_u32(data, 16)
+    if (ver != 3 and ver != 4) or hid != NN_HIDDEN or qa != NN_QA { return false }
+
+    let mut off = 20
+    for i in 0..(NN_IN * NN_HIDDEN) {
+        #unsafe set FT_W[i] = le_i16(data, off)
+        set off += 2
+    }
+    for i in 0..NN_HIDDEN {
+        #unsafe set FT_B[i] = le_i16(data, off)
+        set off += 2
+    }
+    for i in 0..(2 * NN_HIDDEN) {
+        #unsafe set OUT_W[i] = le_i16(data, off)
+        set off += 2
+    }
+    if ver == 4 {
+        #unsafe set OUT_B = le_i32(data, off)
+        set off += 4
+    } else {
+        #unsafe set OUT_B = int(le_i16(data, off))
+        set off += 2
+    }
+
+    // Charger aussi la table de politique si présente à la fin du fichier .snn
+    if data.len() >= off + (12 * 64 * 64 * 2) {
+        policy_load_from_slice(data, off)
+    }
+
+    #unsafe set NN_NET_KIND = kind
+    #unsafe set NN_FORMAT_VER = ver
+    #unsafe set NN_LOADED = true
+    return true
+}
+
+// Indice d'entrée (0..767) vu par la couleur persp (WHITE = 0, BLACK = 1).
+// Cohérent avec board_to_features() du script Python (vérifié, point (a)) :
+// perspective blanche = couleurs telles quelles, cases telles quelles ;
+// perspective noire = couleurs inversées, cases miroir vertical (sq ^ 56).
+fn feat_index(persp: int, pc: int, sq: int) -> int {
+    let c = pc / 6
+    let pt = pc % 6
+    let rel_c = if persp == WHITE then c else (1 - c)
+    let rel_sq = if persp == WHITE then sq else (sq ^ 56)
+    return (rel_c * 6 + pt) * 64 + rel_sq
+}
+
+// Recalcul complet de l'accumulateur depuis la position p.
+// NOTE d'intégration : la recherche appelle evaluate_v3() qui rafraîchit
+// l'accumulateur à chaque évaluation (exact, aucun état à maintenir dans
+// do_move/unmake). Les mises à jour incrémentales nnue_add/nnue_sub sont
+// fournies pour un usage futur ; elles ne sont pas branchées dans la
+// recherche de cette intégration (choix de sûreté, coût mesuré au bench).
+pub fn nnue_refresh(p: *Pos, acc: *mut NnueAcc) {
+    for h in 0..NN_HIDDEN {
+        set acc.w[h] = FT_B[h]
+        set acc.b[h] = FT_B[h]
+    }
+    for pc in 0..12 {
+        let mut bb = p.pieces[pc]
+        while bb != 0 {
+            let sq = ctz(bb)
+            set bb = bb & (bb - 1)
+            let iw = feat_index(WHITE, pc, sq) * NN_HIDDEN
+            let ib = feat_index(BLACK, pc, sq) * NN_HIDDEN
+            for h in 0..NN_HIDDEN {
+                set acc.w[h] = acc.w[h] + FT_W[iw + h]
+                set acc.b[h] = acc.b[h] + FT_W[ib + h]
+            }
+        }
+    }
+    set acc.valid = true
+}
+
+// Mise à jour incrémentale O(NN_HIDDEN) lors d'un ajout/retrait de pièce
+pub fn nnue_add(acc: *mut NnueAcc, pc: int, sq: int) {
+    if not acc.valid { return }
+    let iw = feat_index(WHITE, pc, sq) * NN_HIDDEN
+    let ib = feat_index(BLACK, pc, sq) * NN_HIDDEN
+    for h in 0..NN_HIDDEN {
+        set acc.w[h] = acc.w[h] + FT_W[iw + h]
+        set acc.b[h] = acc.b[h] + FT_W[ib + h]
+    }
+}
+
+pub fn nnue_sub(acc: *mut NnueAcc, pc: int, sq: int) {
+    if not acc.valid { return }
+    let iw = feat_index(WHITE, pc, sq) * NN_HIDDEN
+    let ib = feat_index(BLACK, pc, sq) * NN_HIDDEN
+    for h in 0..NN_HIDDEN {
+        set acc.w[h] = acc.w[h] - FT_W[iw + h]
+        set acc.b[h] = acc.b[h] - FT_W[ib + h]
+    }
+}
+
+fn screlu_i32(x: i16) -> int {
+    let mut v = int(x)
+    if v <= 0 { return 0 }
+    if v >= NN_QA { set v = NN_QA }
+    return v * v
+}
+
+// Inférence SCReLU 128x2 -> 1 en centipions (point de vue camp au trait).
+// Échelle (point (c) du rapport) : l'entraînement Python ajuste la sigmoïde
+// du logit brut sur sigmoïde(cp/400), donc logit ≈ cp / NN_SCALE. Ici :
+// somme ≈ QA^2 * QB * (logit - biais) ; (somme / QA) + OUT_B ≈ QA*QB*logit ;
+// multiplié par NN_SCALE / (QA*QB) -> NN_SCALE * logit ≈ cp. Cohérent.
+pub fn nnue_eval(p: *Pos, acc: *mut NnueAcc) -> int {
+    if not NN_LOADED { return 0 }
+    if not acc.valid { nnue_refresh(p, mut acc) }
+    let mut sum: i64 = 0
+    if p.side == WHITE {
+        for h in 0..NN_HIDDEN {
+            set sum += i64(screlu_i32(acc.w[h])) * i64(OUT_W[h])
+            set sum += i64(screlu_i32(acc.b[h])) * i64(OUT_W[NN_HIDDEN + h])
+        }
+    } else {
+        for h in 0..NN_HIDDEN {
+            set sum += i64(screlu_i32(acc.b[h])) * i64(OUT_W[h])
+            set sum += i64(screlu_i32(acc.w[h])) * i64(OUT_W[NN_HIDDEN + h])
+        }
+    }
+    let out = (sum / i64(NN_QA)) + i64(OUT_B)
+    return int((out * i64(NN_SCALE)) / i64(NN_QA * NN_QB))
+}
+
+// Conversion centipions -> WDL (pour-mille), approximation entière de la
+// sigmoïde WDL type Lc0 (fragment de Thomas, inchangé).
+pub fn cp_to_wdl(cp: int, phase: int, w_out: *mut int, d_out: *mut int, l_out: *mut int) {
+    let mut x = cp
+    if x > 2000 { set x = 2000 }
+    if x < -2000 { set x = -2000 }
+    let spread = 165 - (if phase < 24 then phase else 24)
+    let num_w = x - spread
+    let num_l = (0 - x) - spread
+    let w = 500 + (num_w * 500) / (260 + absi(num_w))
+    let l = 500 + (num_l * 500) / (260 + absi(num_l))
+    let mut wc = if w < 0 then 0 else if w > 1000 then 1000 else w
+    let mut lc = if l < 0 then 0 else if l > 1000 then 1000 else l
+    if wc + lc > 1000 {
+        let excess = (wc + lc) - 1000
+        set wc -= excess / 2
+        set lc -= (excess - excess / 2)
+    }
+    set *w_out = wc
+    set *l_out = lc
+    set *d_out = 1000 - wc - lc
+}
